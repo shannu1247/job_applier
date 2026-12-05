@@ -1,21 +1,36 @@
+import type { ReactNode } from "react";
 import { Route, Routes } from "react-router";
 
 import { AppLayout } from "@/components/layout/AppLayout";
+import { RequireAuth } from "@/components/RequireAuth";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { ProfilePage } from "@/pages/ProfilePage";
 import { UpcomingPage } from "@/pages/UpcomingPage";
 
-/** Routes. Real pages replace UpcomingPage as each phase lands. */
+/** Pages that are built. Every other menu item shows its "coming in phase N" page. */
+const PAGES: Record<string, ReactNode> = {
+  "/profile": <ProfilePage />,
+};
+
 export function App() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<DashboardPage />} />
-        {NAV_ITEMS.filter((n) => n.path !== "/").map((item) => (
-          <Route key={item.path} path={item.path} element={<UpcomingPage item={item} />} />
-        ))}
-        <Route path="*" element={<NotFoundPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<DashboardPage />} />
+          {NAV_ITEMS.filter((n) => n.path !== "/").map((item) => (
+            <Route
+              key={item.path}
+              path={item.path}
+              element={PAGES[item.path] ?? <UpcomingPage item={item} />}
+            />
+          ))}
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   );

@@ -6,8 +6,9 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import health
+from app.api.v1 import applications, auth, health, jobs, profile
 from app.core.config import Settings, get_settings
+from app.core.errors import AppError
 from app.core.logging import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["Content-Type", "Idempotency-Key", "X-CSRF-Token"],
     )
 
+    @app.exception_handler(AppError)
+    async def app_error(request: Request, exc: AppError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code, content={"detail": exc.detail, **exc.extra}
+        )
+
     @app.exception_handler(Exception)
     async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
         # Never leak internals to the client; log the type and path only.
@@ -44,7 +51,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
-    app.include_router(health.router, prefix=settings.api_prefix)
+    for router in (health.router, auth.router, profile.router, jobs.router, applications.router):
+        app.include_router(router, prefix=settings.api_prefix)
     return app
 
 

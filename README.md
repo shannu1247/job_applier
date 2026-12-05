@@ -23,7 +23,10 @@ cd frontend; npm install; cd ..
 # 4. Start Postgres, Redis, API and worker
 docker compose up -d --build
 
-# 5. Start the UI  -> http://localhost:5173
+# 5. Create your login (asks for a password, min 10 characters)
+cd backend; ..\.venv\Scripts\python.exe -m app.cli create-user --email you@example.com; cd ..
+
+# 6. Start the UI  -> http://localhost:5173
 cd frontend; npm run dev
 ```
 
@@ -32,7 +35,7 @@ API docs: http://localhost:8000/docs · Health: http://localhost:8000/api/v1/hea
 ## Tests
 
 ```powershell
-.venv\Scripts\python.exe -m pytest backend                   # unit tests, no services needed
+.venv\Scripts\python.exe -m pytest backend                   # needs Postgres (docker compose up -d postgres); uses a separate jobapplier_test DB
 .venv\Scripts\python.exe -m pytest backend -m integration    # needs `docker compose up -d`
 cd frontend; npm test; npm run typecheck; npm run build
 ```

@@ -5,8 +5,8 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 | Phase | Status | Tested how |
 |---|---|---|
 | 1. Architecture and project setup | ✅ done 2026-12-05 | backend 20 unit + 2 integration, frontend 6, typecheck, build, ruff |
-| 2. Database design and backend APIs | not started | |
-| 3. Frontend dashboard and profile | not started | |
+| 2. Database design and backend APIs | ✅ done 2026-12-05 | backend 83 tests (DB tests on real Postgres), Docker end-to-end smoke, ruff |
+| 3. Frontend dashboard and profile | ✅ done 2026-12-05 | frontend 25 tests, typecheck, build, live login/profile check through the Vite proxy |
 | 4. Resume upload and parsing | not started | |
 | 5. Job description analysis | not started | |
 | 6. Resume matching engine | not started | |
@@ -30,3 +30,28 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - [x] Docker compose stack (postgres 17, redis 7, api, worker) up and healthy; Vite proxy → API checked
 - [x] Integration tests: readiness with real Postgres+Redis, Celery round trip (2 passed)
 - [x] ruff lint + format clean
+
+## Phase 2 details
+- [x] 21 tables (SQLAlchemy 2.0) + Alembic migrations (2 revisions); `alembic check` and a test confirm models = migrations
+- [x] Agent-owned `applications` and user-owned `application_outcomes` in separate tables
+- [x] Stable application ids `APP-000001` from a Postgres sequence
+- [x] Login: argon2 passwords, JWT in httpOnly cookie, CSRF double-submit header, `python -m app.cli create-user`
+- [x] APIs: auth, profile (+ skills/projects/experiences/educations/achievements), jobs, applications (list/filter, events, outcome, stage)
+- [x] Duplicate detection: job fingerprint (company/title/URL normalisation), one application per (job, method)
+- [x] Tracker rules: sent only with Gmail message id, submitted only with site signal/user confirmation, failures in `attempt_status`, pipeline never goes back
+- [x] Tests: spec §13 cases 1–7 at service level, user isolation, CSRF, expired/tampered tokens, validation
+- [x] API container runs migrations at start; end-to-end smoke through Docker
+- Note: no separate "repositories" folder; services hold the queries and every one filters by `user_id`.
+- Deferred to Phase 13 (as planned): login rate limiting.
+
+## Phase 3 details
+- [x] Login page; every app page needs login; return to the page you wanted after login (only same-app paths)
+- [x] Expired session (any 401) sends you back to the login page; logout button + email in the sidebar
+- [x] Frontend sends `X-CSRF-Token` (from the `ja_csrf` cookie) on every change; never on reads
+- [x] My Profile page: personal details form (blank = cleared, year checked) + add/edit/delete for skills, projects, experience, education, achievements
+- [x] Delete always asks for confirmation; items from a resume show a "From resume" badge (filled in Phase 4)
+- [x] Server errors shown in plain words (validation, duplicate skill, network down)
+- [x] Tests: login/redirect/wrong password/logout/expired session, CSRF header, profile save/validation/add/edit/delete/cancel
+- [x] Live check: login, profile save, skill add, duplicate 409, bad URL 422, no-CSRF 403, logout via `localhost:5173` (temp user deleted)
+- Note: run `npm test` from PowerShell; under Git Bash on this PC Vitest can load twice ("failed to find the current suite").
+- Note: the dashboard stays a shell until Phase 12 (analytics).

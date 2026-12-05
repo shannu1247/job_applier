@@ -35,8 +35,8 @@ class Settings(BaseSettings):
     )
 
     # Infrastructure
-    database_url: str = "postgresql+psycopg://jobapplier:jobapplier@localhost:5432/jobapplier"
-    redis_url: str = "redis://localhost:6379/0"
+    database_url: str = "postgresql+psycopg://jobapplier:jobapplier@127.0.0.1:5432/jobapplier"
+    redis_url: str = "redis://127.0.0.1:6379/0"
     storage_dir: Path = PROJECT_ROOT / "storage"
 
     # Secrets used by later phases (validated where they are used)

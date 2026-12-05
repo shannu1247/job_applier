@@ -1,6 +1,8 @@
-import { Briefcase } from "lucide-react";
+import { Briefcase, LogOut } from "lucide-react";
 import { NavLink } from "react-router";
 
+import { Button } from "@/components/ui/button";
+import { useLogout, useMe } from "@/lib/auth";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +34,29 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           {label}
         </NavLink>
       ))}
+      <UserBox />
     </nav>
+  );
+}
+
+function UserBox() {
+  const me = useMe();
+  const logout = useLogout();
+  if (!me.data) return null;
+  return (
+    <div className="mt-auto border-t pt-3">
+      <p className="truncate px-3 pb-2 text-xs text-muted-foreground" title={me.data.email}>
+        {me.data.email}
+      </p>
+      <Button
+        variant="ghost"
+        className="w-full justify-start gap-3 px-3 text-muted-foreground"
+        onClick={() => logout.mutate()}
+        disabled={logout.isPending}
+      >
+        <LogOut />
+        Log out
+      </Button>
+    </div>
   );
 }
