@@ -8,8 +8,9 @@ testpaths = ["tests"]
 pythonpath = ["."]
 markers = [
     "integration: needs real Postgres and Redis (docker compose up -d postgres redis)",
+    "live: calls the real LLM (needs GROQ_API_KEY; uses free-tier quota)",
 ]
-addopts = "-ra -m \"not integration\""
+addopts = "-ra -m \"not integration and not live\""
 filterwarnings = ["ignore::DeprecationWarning:celery.*"]
 
 [tool.ruff]

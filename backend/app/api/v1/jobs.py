@@ -1,21 +1,33 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import CurrentUser, DbDep
+from app.llm.base import LLMProvider, get_llm
 from app.models import Job
 from app.schemas.common import Page
-from app.schemas.job import JobIn, JobOut, JobPatch
+from app.schemas.job import AnalyzeIn, AnalyzeOut, JobAnalysis, JobIn, JobOut, JobPatch
 from app.services import jobs as svc
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
+LLMDep = Annotated[LLMProvider, Depends(get_llm)]
+
 
 def _out(db: DbDep, job: Job) -> JobOut:
     out = JobOut.model_validate(job)
-    out.latest_description = svc.latest_description(db, job.id)
+    if desc := svc.latest_description(db, job.id):
+        out.latest_description = desc.raw_text
+        out.analysis = JobAnalysis.model_validate(desc.extracted) if desc.extracted else None
     return out
+
+
+# Declared before "/{job_id}" routes so "analyze" is never read as an id.
+@router.post("/analyze", response_model=AnalyzeOut)
+def analyze_job(body: AnalyzeIn, user: CurrentUser, db: DbDep, llm: LLMDep) -> AnalyzeOut:
+    """Extract the job's details for review. Saves nothing."""
+    return svc.analyze(db, user.id, llm, body)
 
 
 @router.post("", response_model=JobOut, status_code=status.HTTP_201_CREATED)
@@ -39,6 +51,11 @@ def list_jobs(
 @router.get("/{job_id}", response_model=JobOut)
 def get_job(job_id: uuid.UUID, user: CurrentUser, db: DbDep) -> JobOut:
     return _out(db, svc.get_job(db, user.id, job_id))
+
+
+@router.post("/{job_id}/analyze", response_model=JobOut)
+def reanalyze_job(job_id: uuid.UUID, user: CurrentUser, db: DbDep, llm: LLMDep) -> JobOut:
+    return _out(db, svc.reanalyze(db, user.id, llm, job_id))
 
 
 @router.patch("/{job_id}", response_model=JobOut)

@@ -19,6 +19,7 @@
   --accent-foreground: oklch(0.3 0.12 264);
   --destructive: oklch(0.577 0.245 27.325);
   --success: oklch(0.6 0.15 150);
+  --warning: oklch(0.75 0.15 75);
   --border: oklch(0.929 0.013 255.508);
   --ring: oklch(0.488 0.217 264.4);
 }
@@ -42,6 +43,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-ring: var(--ring);
 }

@@ -1,0 +1,34 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Nimbus Labs",
+    "title": "Backend Engineering Intern",
+    "job_type": "internship",
+    "work_mode": "onsite",
+    "location": "Pune, India",
+    "required_skills": [
+      "Python",
+      "FastAPI",
+      "PostgreSQL",
+      "Git"
+    ],
+    "preferred_skills": [
+      "Docker",
+      "Redis",
+      "Celery"
+    ],
+    "min_years": null,
+    "education_req": "B.Tech/B.E. in Computer Science or related field",
+    "responsibilities": [
+      "Build REST APIs with Python and FastAPI",
+      "Write SQL queries and migrations for PostgreSQL",
+      "Add tests and fix bugs reported by customers"
+    ],
+    "recruiter_name": "Priya Raman",
+    "recruiter_email": "careers@nimbuslabs.example",
+    "application_url": null,
+    "salary": "₹35,000/month",
+    "summary": "Backend Engineering Intern role at Nimbus Labs building billing software, focusing on developing REST APIs, SQL migrations, and testing."
+  }
+}

@@ -43,6 +43,9 @@ services:
       <<: *backend-env
       JWT_SECRET: ${JWT_SECRET}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      LLM_PROVIDER: ${LLM_PROVIDER:-groq}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-120b}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
     ports: ["127.0.0.1:8000:8000"]
     volumes: [appdata:/data]
     depends_on:

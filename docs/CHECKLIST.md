@@ -8,7 +8,7 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 | 2. Database design and backend APIs | ✅ done 2026-12-05 | backend 83 tests (DB tests on real Postgres), Docker end-to-end smoke, ruff |
 | 3. Frontend dashboard and profile | ✅ done 2026-12-05 | frontend 25 tests, typecheck, build, live login/profile check through the Vite proxy |
 | 4. Resume upload and parsing | ✅ done 2026-12-05 | backend 115 tests (3 sample resume layouts + bad files), frontend 33 tests, live Docker upload check |
-| 5. Job description analysis | not started | |
+| 5. Job description analysis | ✅ done 2026-12-06 | backend 184 tests (5 recorded job posts, Groq mocked) + 2 live LLM tests, frontend 40 tests, typecheck, build, ruff, live Docker check |
 | 6. Resume matching engine | not started | |
 | 7. Cold email generation | not started | |
 | 8. Gmail OAuth and sending | not started | |
@@ -69,3 +69,18 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - [x] Log redaction no longer mistakes ids in URLs for phone numbers
 - Note: two-column resume layouts may read in the wrong order; the review step catches this. Phase 5 can add an LLM pass for hard layouts.
 - Note: parsing runs inside the upload request (well under a second), not in the worker queue as first planned; simpler, and fast enough.
+
+## Phase 5 details
+- [x] Model re-checked against Groq's live list (2026-12-06): `openai/gpt-oss-120b` is still the strongest there; strict JSON-schema output works with it
+- [x] LLM layer: `LLMProvider` interface, Groq provider with strict schema, Pydantic check, up to 2 repair retries; rate limit → "try again in N seconds"; bad key / timeout → clear 503 message
+- [x] Every LLM call logs model, prompt version, tokens, latency and outcome only; checked that no job text reaches the logs (test + Docker logs)
+- [x] Prompt is a versioned file (`app/llm/prompts/jd_analyzer_v1.md`); the post is sent as data between tags, and a prompt-injection line in a sample post is ignored
+- [x] Code checks after the LLM: skills de-duplicated through the alias table, a required skill is never also "nice to have", recruiter email and apply link kept only if they are really in the text, years kept in 0–50, warnings for anything missing or removed
+- [x] `POST /jobs/analyze` (text and/or link) previews only, with a duplicate warning (per user); `POST /jobs` saves the reviewed analysis; `POST /jobs/{id}/analyze` re-reads a saved job
+- [x] Links: http/https on ports 80/443 only, every address (and every redirect) must be public, 2 MB / 15 s / 4 redirects, HTML or text only; LinkedIn refused with "paste the text" (PLAN R1); JobPosting JSON-LD used first when the page has it
+- [x] Job Analyzer page: paste or link → review and edit every field and skill → save; duplicate and warning notes; saved jobs list with search, open link and delete
+- [x] Recorded-response tests: 5 different fictional posts (internship, senior hybrid with injection, agency without company, alias-heavy, no contact); re-record with `python -m tests.fixtures.record_jds`
+- [x] Live: real analysis through the Docker API (about 2 s), save, duplicate warning, re-analyze, delete; LinkedIn, `postgres`, `redis`, `127.0.0.1` and cloud-metadata links refused (temp user deleted)
+- Note: the optional Anthropic provider is not built yet; `LLM_PROVIDER=anthropic` gives a clear "not available yet" message. Add it when you want the paid option.
+- Note: the link check resolves DNS before fetching; a host that changes its DNS answer between the check and the fetch (DNS rebinding) is not fully covered. Fine for a single-user local app; revisit in Phase 13.
+- Note: no app-side rate limit on `/jobs/analyze` yet (Groq's free-tier limit applies); the Redis rate limits are part of Phase 13.

@@ -4,6 +4,7 @@ import { Route, Routes } from "react-router";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { RequireAuth } from "@/components/RequireAuth";
 import { NAV_ITEMS } from "@/lib/navigation";
+import { AnalyzerPage } from "@/pages/AnalyzerPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -15,6 +16,7 @@ import { UpcomingPage } from "@/pages/UpcomingPage";
 const PAGES: Record<string, ReactNode> = {
   "/profile": <ProfilePage />,
   "/resumes": <ResumesPage />,
+  "/analyzer": <AnalyzerPage />,
 };
 
 export function App() {

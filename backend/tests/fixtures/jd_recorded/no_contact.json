@@ -1,0 +1,32 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Lumen Retail",
+    "title": "Data Analyst Intern",
+    "job_type": "internship",
+    "work_mode": "onsite",
+    "location": "Bengaluru",
+    "required_skills": [
+      "SQL",
+      "Excel",
+      "Python",
+      "pandas"
+    ],
+    "preferred_skills": [
+      "Tableau"
+    ],
+    "min_years": null,
+    "education_req": null,
+    "responsibilities": [
+      "Clean sales data",
+      "Build dashboards in Power BI",
+      "Write SQL queries in BigQuery"
+    ],
+    "recruiter_name": null,
+    "recruiter_email": null,
+    "application_url": null,
+    "salary": null,
+    "summary": "Data Analyst Intern role focusing on cleaning sales data, building Power BI dashboards, and writing SQL in BigQuery for Lumen Retail's analytics team."
+  }
+}

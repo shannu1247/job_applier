@@ -37,6 +37,8 @@ API docs: http://localhost:8000/docs · Health: http://localhost:8000/api/v1/hea
 ```powershell
 .venv\Scripts\python.exe -m pytest backend                   # needs Postgres (docker compose up -d postgres); uses a separate jobapplier_test DB
 .venv\Scripts\python.exe -m pytest backend -m integration    # needs `docker compose up -d`
+.venv\Scripts\python.exe -m pytest backend/tests/live -m live  # 2 real LLM calls (needs GROQ_API_KEY)
+cd backend; ..\.venv\Scripts\python.exe -m tests.fixtures.record_jds  # re-record sample LLM answers after a prompt change
 cd frontend; npm test; npm run typecheck; npm run build
 ```
 

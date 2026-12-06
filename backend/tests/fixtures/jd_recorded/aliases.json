@@ -1,0 +1,34 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Kestrel Apps",
+    "title": "Full Stack Developer (Fresher)",
+    "job_type": "unknown",
+    "work_mode": "unknown",
+    "location": "Chennai",
+    "required_skills": [
+      "JS",
+      "ReactJS",
+      "Node",
+      "Postgres",
+      "JavaScript",
+      "Node.js",
+      "REST APIs",
+      "k8s"
+    ],
+    "preferred_skills": [
+      "React.js Native",
+      "AWS",
+      "MongoDB"
+    ],
+    "min_years": 0.0,
+    "education_req": "Bachelor's degree",
+    "responsibilities": [],
+    "recruiter_name": null,
+    "recruiter_email": null,
+    "application_url": null,
+    "salary": null,
+    "summary": "Develop full stack web applications using JavaScript, ReactJS, Node.js and PostgreSQL."
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": null,
+    "title": "Frontend Developer",
+    "job_type": "contract",
+    "work_mode": "remote",
+    "location": null,
+    "required_skills": [
+      "React",
+      "TypeScript",
+      "CSS",
+      "REST APIs",
+      "Jest",
+      "React Testing Library"
+    ],
+    "preferred_skills": [
+      "Next.js",
+      "GraphQL",
+      "Storybook"
+    ],
+    "min_years": 2.0,
+    "education_req": null,
+    "responsibilities": [],
+    "recruiter_name": "Arjun Mehta",
+    "recruiter_email": "arjun.m@talentbridge.example",
+    "application_url": null,
+    "salary": "₹1,20,000 - ₹1,50,000 per month",
+    "summary": "Remote contract role developing frontend features using React, TypeScript, CSS, and integrating REST APIs."
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Orbitware Technologies Pvt. Ltd.",
+    "title": "Senior Software Engineer, Platform",
+    "job_type": "full_time",
+    "work_mode": "hybrid",
+    "location": "Hyderabad",
+    "required_skills": [
+      "Go",
+      "Java",
+      "gRPC",
+      "Kafka",
+      "Kubernetes",
+      "Terraform",
+      "AWS"
+    ],
+    "preferred_skills": [
+      "Rust",
+      "ClickHouse",
+      "PCI-DSS"
+    ],
+    "min_years": 5.0,
+    "education_req": "Bachelor's degree in CS or equivalent experience",
+    "responsibilities": [
+      "Design and run Go and Java microservices on Kubernetes (AWS EKS)",
+      "Lead design reviews and mentor two to three engineers",
+      "Improve reliability through on-call duties, SLOs, and incident reviews"
+    ],
+    "recruiter_name": null,
+    "recruiter_email": null,
+    "application_url": "https://jobs.orbitware.example/careers/senior-platform-engineer?src=board",
+    "salary": null,
+    "summary": "Senior Software Engineer responsible for designing and operating Go/Java microservices on Kubernetes, leading design reviews, mentoring engineers, and enhancing platform reliability for a payments platform."
+  }
+}
