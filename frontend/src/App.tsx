@@ -5,6 +5,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { RequireAuth } from "@/components/RequireAuth";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { AnalyzerPage } from "@/pages/AnalyzerPage";
+import { ColdEmailPage } from "@/pages/ColdEmailPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -17,6 +18,7 @@ const PAGES: Record<string, ReactNode> = {
   "/profile": <ProfilePage />,
   "/resumes": <ResumesPage />,
   "/analyzer": <AnalyzerPage />,
+  "/cold-email": <ColdEmailPage />,
 };
 
 export function App() {

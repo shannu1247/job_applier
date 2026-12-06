@@ -1,0 +1,33 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Vaultic",
+    "title": "Security Engineering Intern",
+    "job_type": "internship",
+    "work_mode": "remote",
+    "location": null,
+    "required_skills": [
+      "Python",
+      "OWASP Top 10",
+      "Burp Suite",
+      "Linux"
+    ],
+    "preferred_skills": [
+      "Go",
+      "Docker"
+    ],
+    "min_years": null,
+    "education_req": null,
+    "responsibilities": [
+      "Help with application security reviews",
+      "Conduct threat modelling",
+      "Automate security checks in CI"
+    ],
+    "recruiter_name": null,
+    "recruiter_email": "secintern@vaultic.example",
+    "application_url": null,
+    "salary": null,
+    "summary": "Security Engineering Intern focusing on application security reviews, threat modeling, and automating security checks in CI using Python."
+  }
+}

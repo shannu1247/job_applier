@@ -10,7 +10,7 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 | 4. Resume upload and parsing | ✅ done 2026-12-05 | backend 115 tests (3 sample resume layouts + bad files), frontend 33 tests, live Docker upload check |
 | 5. Job description analysis | ✅ done 2026-12-06 | backend 184 tests (5 recorded job posts, Groq mocked) + 2 live LLM tests, frontend 40 tests, typecheck, build, ruff, live Docker check |
 | 6. Resume matching engine | ✅ done 2026-12-06 | backend 224 tests (32 matcher tests with hand-checked scores, 8 matching API tests), frontend 44 tests, typecheck, build, ruff, live Docker check |
-| 7. Cold email generation | not started | |
+| 7. Cold email generation | ✅ done 2026-12-06 | backend 285 tests (rules, pipeline with scripted LLM, drafts API), frontend 49 tests, typecheck, build, ruff, live batch 17/17 posts passed every rule (free daily quota ran out before the last 3), live Docker check |
 | 8. Gmail OAuth and sending | not started | |
 | 10. Excel tracker (moved before 9) | not started | |
 | 9. Playwright automation | not started | |
@@ -98,3 +98,22 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - [x] UI: score badge on saved jobs, "Match" panel (best resume, tabs to compare resumes, breakdown table, skill evidence chips, suggestions, Recalculate); opens by itself after saving a job and re-scores by itself when out of date
 - [x] Live: 2 sample PDFs uploaded to the Docker API, real job analyzed and matched (stronger resume 83 vs 58 recommended), list score and `stale` checked (temp user deleted)
 - Note: skills saved before Phase 6 keep their old `canonical_name` (e.g. "tailwind" instead of "tailwind css"); matching recomputes names itself, so scores are right. Only the "same skill twice" check on the profile page could miss such a pair.
+
+## Phase 7 details
+- [x] Free: Groq free tier (`openai/gpt-oss-120b`), 2 calls per round, about 3–4k tokens per email
+- [x] Facts chosen by code, not the LLM: name, studies, top 3 matched skills (required first), the best project and job for this post, and whether a resume is attached. This list plus the job post is all the email may say
+- [x] Two LLM stages: write, then polish for natural flow (told not to add facts); the polished version is used unless it breaks a rule, then the first draft
+- [x] Checks in code (`app/domain/email_rules.py`): 60–120 words (greeting + message + sign-off, signature not counted), subject ≤ 9 words, banned phrases (fuzzy, so rewordings are caught), no placeholders, fact check (every tech word, name, number, degree/field and multi-word skill must appear in the facts or the post)
+- [x] Failed check → written again with the problems listed, max 3 rounds; still failing → best draft kept with the failed checks shown in red
+- [x] Banned list: a standard list of 32 cliché phrases (the 5 phrases from the original brief were not available); edit `BANNED_PHRASES` in `app/domain/email_rules.py` to change it
+- [x] 3 styles: natural, direct, technical; "Write again" in another style keeps the last 5 versions in the draft's history
+- [x] Drafts only: create / edit / regenerate / delete; your edits are re-checked by the same rules and marked "Edited by you". Nothing is sent (Phase 8); only drafts can be changed
+- [x] Signature (name, phone, email, links) added from your profile; needs your full name (409 with a clear message), and the job must be analyzed first
+- [x] Education taken from the resume when the profile has none; resume to attach chosen per draft (default resume first)
+- [x] Deleting a job deletes its unsent drafts; a sent email blocks the delete (409)
+- [x] Logs hold only metadata (model, tokens, rounds), never email text (checked in Docker logs)
+- [x] Cold Email page: job (with recruiter email prefilled), resume, style → draft editor with live word count, checks, facts used, attachment; "Write email" link on each saved job
+- [x] Live batch (`python -u -m tests.fixtures.email_batch` from `backend/`): 17 of 20 posts done before the free daily token quota ran out; 17/17 passed every rule, 16 on the first round. Not yet run: ai_engineer, cloud_support, game_dev. The script now saves after every post and resumes, and stops cleanly when the quota is used up
+- [x] Live Docker: draft written in 1 round (110 words, all checks OK); an edit adding "Kubernetes" was flagged; job delete removed its drafts (temp user deleted)
+- Note: the live check found a made-up "computer science student" (resume said ECE) and a project number credited to a job; both are now caught by the fact check (degree/field phrases) and the prompt keeps each detail with its own item.
+- Note: the free tier allows about 20 emails a day of batch testing; normal use (a few drafts) is well inside it.

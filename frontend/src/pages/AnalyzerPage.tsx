@@ -1,5 +1,6 @@
-import { ChevronDown, ChevronUp, ExternalLink, Search, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, Mail, Search, Sparkles } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 
 import { AnalysisReview } from "@/components/jobs/AnalysisReview";
 import { MatchPanel, scoreVariant } from "@/components/jobs/MatchPanel";
@@ -39,6 +40,12 @@ function SavedJobRow({ job, open, onToggle }: { job: Job; open: boolean; onToggl
           <Button size="sm" variant={open ? "secondary" : "default"} aria-expanded={open} onClick={onToggle}>
             {open ? <ChevronUp /> : <ChevronDown />}
             Match
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link to={`/cold-email?job=${job.id}`}>
+              <Mail />
+              Write email
+            </Link>
           </Button>
           {job.application_url && (
             <Button size="sm" variant="outline" asChild>

@@ -1,0 +1,36 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Copperleaf Insurance",
+    "title": "Backend Developer (Java)",
+    "job_type": "unknown",
+    "work_mode": "unknown",
+    "location": "Pune",
+    "required_skills": [
+      "Java 17",
+      "Spring Boot",
+      "MySQL",
+      "Kafka",
+      "REST API design",
+      "JUnit testing"
+    ],
+    "preferred_skills": [
+      "Docker",
+      "Kubernetes",
+      "AWS"
+    ],
+    "min_years": 2.0,
+    "education_req": null,
+    "responsibilities": [
+      "Build microservices",
+      "Design REST APIs",
+      "Write JUnit tests"
+    ],
+    "recruiter_name": null,
+    "recruiter_email": null,
+    "application_url": "https://copperleaf.example/jobs/4412",
+    "salary": null,
+    "summary": "Backend Developer focusing on Java microservices, building APIs and testing with JUnit."
+  }
+}

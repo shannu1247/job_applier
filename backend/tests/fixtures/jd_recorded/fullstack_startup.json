@@ -1,0 +1,33 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Tinkerbox",
+    "title": "Founding Full-Stack Engineer",
+    "job_type": "unknown",
+    "work_mode": "hybrid",
+    "location": "Bengaluru",
+    "required_skills": [
+      "Next.js",
+      "Node.js",
+      "PostgreSQL",
+      "Prisma",
+      "Vercel",
+      "AWS"
+    ],
+    "preferred_skills": [],
+    "min_years": 1.0,
+    "education_req": null,
+    "responsibilities": [
+      "Ship end‑to‑end UI components",
+      "Develop and maintain APIs",
+      "Design and manage PostgreSQL databases",
+      "Deploy applications on Vercel and AWS"
+    ],
+    "recruiter_name": null,
+    "recruiter_email": "founders@tinkerbox.example",
+    "application_url": null,
+    "salary": "₹18-24 LPA",
+    "summary": "Seeking a founding full‑stack engineer to build and ship UI, APIs, databases and deployments using Next.js, Node.js, PostgreSQL, Prisma on Vercel and AWS."
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Circuitry Labs",
+    "title": "Embedded Software Engineer",
+    "job_type": "full_time",
+    "work_mode": "unknown",
+    "location": "Bengaluru",
+    "required_skills": [
+      "C",
+      "C++",
+      "ARM Cortex-M",
+      "RTOS",
+      "UART",
+      "SPI",
+      "I2C"
+    ],
+    "preferred_skills": [
+      "Python"
+    ],
+    "min_years": 0.0,
+    "education_req": "B.E./B.Tech in ECE or EEE",
+    "responsibilities": [],
+    "recruiter_name": null,
+    "recruiter_email": null,
+    "application_url": null,
+    "salary": null,
+    "summary": "Develop firmware in C/C++ for ARM Cortex‑M microcontrollers, including RTOS and peripheral drivers."
+  }
+}

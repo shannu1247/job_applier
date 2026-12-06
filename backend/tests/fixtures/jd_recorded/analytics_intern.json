@@ -1,0 +1,32 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Ember Foods",
+    "title": "Product Analytics Intern",
+    "job_type": "internship",
+    "work_mode": "onsite",
+    "location": "Gurugram",
+    "required_skills": [
+      "Tableau",
+      "Power BI",
+      "SQL"
+    ],
+    "preferred_skills": [
+      "Python",
+      "pandas"
+    ],
+    "min_years": null,
+    "education_req": null,
+    "responsibilities": [
+      "Analyse funnels and A/B tests",
+      "Build dashboards in Tableau or Power BI",
+      "Write SQL daily"
+    ],
+    "recruiter_name": null,
+    "recruiter_email": null,
+    "application_url": null,
+    "salary": null,
+    "summary": "Product Analytics internship at Ember Foods in Gurugram, focusing on funnel analysis, A/B testing, and building Tableau or Power BI dashboards using SQL."
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Harborline Logistics",
+    "title": "DevOps Intern",
+    "job_type": "internship",
+    "work_mode": "unknown",
+    "location": "Chennai",
+    "required_skills": [
+      "Linux",
+      "Docker",
+      "Git",
+      "Python",
+      "Bash"
+    ],
+    "preferred_skills": [],
+    "min_years": null,
+    "education_req": null,
+    "responsibilities": [
+      "Move services to Kubernetes",
+      "Write GitHub Actions pipelines",
+      "Develop Terraform modules on AWS"
+    ],
+    "recruiter_name": null,
+    "recruiter_email": "jobs@harborline.example",
+    "application_url": null,
+    "salary": null,
+    "summary": "A DevOps internship focused on migrating services to Kubernetes, building CI/CD pipelines with GitHub Actions, and creating Terraform modules on AWS."
+  }
+}

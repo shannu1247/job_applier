@@ -1,0 +1,33 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Brightpath EdTech",
+    "title": "QA Automation Engineer (fresher)",
+    "job_type": "unknown",
+    "work_mode": "unknown",
+    "location": "Noida",
+    "required_skills": [
+      "Selenium",
+      "Playwright",
+      "Python",
+      "Java",
+      "REST APIs",
+      "Postman",
+      "Git"
+    ],
+    "preferred_skills": [
+      "ISTQB"
+    ],
+    "min_years": 0.0,
+    "education_req": null,
+    "responsibilities": [
+      "Write automated tests for web and APIs using Selenium or Playwright with Python or Java."
+    ],
+    "recruiter_name": "Rohit Sharma",
+    "recruiter_email": "rohit.s@brightpath.example",
+    "application_url": null,
+    "salary": null,
+    "summary": "The role involves creating automated web and API tests using Selenium or Playwright with Python or Java."
+  }
+}

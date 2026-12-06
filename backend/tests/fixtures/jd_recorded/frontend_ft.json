@@ -1,0 +1,37 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Lattice Commerce",
+    "title": "Frontend Engineer",
+    "job_type": "unknown",
+    "work_mode": "remote",
+    "location": null,
+    "required_skills": [
+      "React",
+      "TypeScript",
+      "Tailwind CSS",
+      "React Query",
+      "JavaScript",
+      "CSS",
+      "Jest"
+    ],
+    "preferred_skills": [
+      "Next.js",
+      "Storybook"
+    ],
+    "min_years": 0.0,
+    "education_req": null,
+    "responsibilities": [
+      "Build merchant dashboard using React and TypeScript",
+      "Implement UI styling with Tailwind CSS",
+      "Fetch data using React Query",
+      "Write unit tests with Jest"
+    ],
+    "recruiter_name": null,
+    "recruiter_email": null,
+    "application_url": "https://lattice.example/careers/frontend",
+    "salary": null,
+    "summary": "Frontend Engineer role to build a merchant dashboard using React, TypeScript, Tailwind CSS, and React Query, working remotely for Lattice Commerce."
+  }
+}

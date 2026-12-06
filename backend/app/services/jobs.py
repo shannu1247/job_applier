@@ -95,6 +95,9 @@ def delete_job(db: Session, user_id: uuid.UUID, job_id: uuid.UUID) -> None:
     has_apps = db.scalar(select(func.count()).where(Application.job_id == job.id))
     if has_apps:
         raise InvalidStateError("This job has applications; delete them first")
+    from app.services.emails import delete_job_drafts  # avoid an import cycle
+
+    delete_job_drafts(db, job.id)  # unsent drafts go with the job; sent emails block it
     db.delete(job)
     db.commit()
 

@@ -1,0 +1,35 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Quillmind AI",
+    "title": "Machine Learning Intern",
+    "job_type": "internship",
+    "work_mode": "hybrid",
+    "location": "Bengaluru",
+    "required_skills": [
+      "Python",
+      "PyTorch",
+      "pandas",
+      "NLP"
+    ],
+    "preferred_skills": [
+      "Hugging Face",
+      "LangChain",
+      "Docker"
+    ],
+    "min_years": null,
+    "education_req": null,
+    "responsibilities": [
+      "Work on document-understanding models",
+      "Perform data cleaning",
+      "Run training jobs",
+      "Evaluate model performance"
+    ],
+    "recruiter_name": "Meera Iyer",
+    "recruiter_email": "talent@quillmind.example",
+    "application_url": null,
+    "salary": "₹50,000/month",
+    "summary": "Machine Learning Intern role focusing on document-understanding models, including data cleaning, training runs, and evaluation."
+  }
+}

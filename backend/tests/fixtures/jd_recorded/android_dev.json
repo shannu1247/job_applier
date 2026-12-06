@@ -1,0 +1,36 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Pocketly",
+    "title": "Android Developer Intern",
+    "job_type": "internship",
+    "work_mode": "unknown",
+    "location": "Pune",
+    "required_skills": [
+      "Kotlin",
+      "Jetpack Compose",
+      "REST APIs",
+      "unit tests",
+      "Java"
+    ],
+    "preferred_skills": [
+      "Firebase",
+      "Room",
+      "MVVM"
+    ],
+    "min_years": null,
+    "education_req": null,
+    "responsibilities": [
+      "Build features for the wallet app",
+      "Implement UI using Jetpack Compose",
+      "Integrate and consume REST APIs",
+      "Write unit tests for Android code"
+    ],
+    "recruiter_name": null,
+    "recruiter_email": null,
+    "application_url": null,
+    "salary": null,
+    "summary": "Android Developer Intern at Pocketly in Pune, building wallet app features with Kotlin, Jetpack Compose, and REST APIs."
+  }
+}

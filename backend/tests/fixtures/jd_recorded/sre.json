@@ -1,0 +1,35 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Northwind Payments",
+    "title": "Site Reliability Engineer",
+    "job_type": "unknown",
+    "work_mode": "unknown",
+    "location": "Mumbai",
+    "required_skills": [
+      "Kubernetes",
+      "Prometheus",
+      "Grafana",
+      "Go",
+      "Python",
+      "Terraform"
+    ],
+    "preferred_skills": [],
+    "min_years": 3.0,
+    "education_req": null,
+    "responsibilities": [
+      "Run Kubernetes clusters",
+      "Monitor with Prometheus/Grafana",
+      "Respond to incidents",
+      "Develop tooling in Go or Python",
+      "Manage infrastructure with Terraform",
+      "Participate in on-call rotation"
+    ],
+    "recruiter_name": null,
+    "recruiter_email": null,
+    "application_url": null,
+    "salary": null,
+    "summary": "We are seeking a Site Reliability Engineer to manage Kubernetes clusters, monitoring, and infrastructure tooling using Go/Python and Terraform in Mumbai."
+  }
+}

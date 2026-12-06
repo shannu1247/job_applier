@@ -1,0 +1,35 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Parallax Legal",
+    "title": "AI Engineer (LLM apps)",
+    "job_type": "unknown",
+    "work_mode": "remote",
+    "location": "India",
+    "required_skills": [
+      "LangChain",
+      "LangGraph",
+      "Python",
+      "FastAPI",
+      "pgvector",
+      "Pinecone",
+      "Docker"
+    ],
+    "preferred_skills": [],
+    "min_years": 1.0,
+    "education_req": null,
+    "responsibilities": [
+      "Build RAG pipelines and agents with LangChain or LangGraph",
+      "Develop APIs using FastAPI",
+      "Integrate vector databases such as pgvector and Pinecone",
+      "Evaluate LLM outputs",
+      "Containerize applications with Docker"
+    ],
+    "recruiter_name": "Kavya Nair",
+    "recruiter_email": "kavya@parallaxlegal.example",
+    "application_url": null,
+    "salary": null,
+    "summary": "AI Engineer will develop LLM applications, building RAG pipelines, integrating vector databases, and deploying services using Python, FastAPI, and Docker in a remote-first role."
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "prompt_version": "jd_analyzer_v1",
+  "answer": {
+    "company_name": "Fernbrook Health",
+    "title": "Data Engineer",
+    "job_type": "full_time",
+    "work_mode": "onsite",
+    "location": "Hyderabad",
+    "required_skills": [
+      "Airflow",
+      "dbt",
+      "BigQuery",
+      "SQL",
+      "Python"
+    ],
+    "preferred_skills": [
+      "Kafka",
+      "Spark"
+    ],
+    "min_years": 1.0,
+    "education_req": "Degree in CS or related",
+    "responsibilities": [
+      "Own ELT pipelines using Airflow, dbt, and BigQuery."
+    ],
+    "recruiter_name": null,
+    "recruiter_email": null,
+    "application_url": null,
+    "salary": null,
+    "summary": "Data Engineer role at Fernbrook Health in Hyderabad, responsible for owning ELT pipelines using Airflow, dbt, and BigQuery, requiring strong SQL and Python skills."
+  }
+}

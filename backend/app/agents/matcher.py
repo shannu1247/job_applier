@@ -439,3 +439,7 @@ def _suggestions(c, job, req_ev, pref_ev, parts, best_project, names, today) -> 
     if app and value < 1 and "the role is in" in reason.lower():
         tips.append("The role is in another city. Mention whether you can relocate.")
     return tips[:6]
+
+
+# Public name for other agents (cold email picks the best project/job the same way).
+uses_skills = _uses_any
