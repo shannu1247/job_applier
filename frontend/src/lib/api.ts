@@ -35,7 +35,9 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export async function apiRequest<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = body instanceof FormData;
+  // FormData sets its own multipart Content-Type (with the boundary).
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (method !== "GET") {
     const csrf = readCookie(CSRF_COOKIE) ?? csrfFromLogin;
     if (csrf) headers[CSRF_HEADER] = csrf;
@@ -44,7 +46,7 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
     method,
     credentials: "include",
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
@@ -56,6 +58,7 @@ export const apiGet = <T>(path: string) => apiRequest<T>("GET", path);
 export const apiPost = <T>(path: string, body?: unknown) => apiRequest<T>("POST", path, body);
 export const apiPut = <T>(path: string, body?: unknown) => apiRequest<T>("PUT", path, body);
 export const apiDelete = (path: string) => apiRequest<void>("DELETE", path);
+export const apiPatch = <T>(path: string, body?: unknown) => apiRequest<T>("PATCH", path, body);
 
 type ValidationIssue = { loc?: (string | number)[]; msg?: string };
 

@@ -28,6 +28,11 @@ def test_plain_text_is_unchanged():
     assert redact_text(msg) == msg
 
 
+def test_ids_and_paths_are_not_mistaken_for_phone_numbers():
+    msg = "GET /api/v1/resumes/2a179d00-1cdb-45d6-9f22-305512345678/download"
+    assert redact_text(msg) == msg
+
+
 def _emit(capsys, *args, **kwargs):
     setup_logging("INFO")
     logging.getLogger("t").info(*args, **kwargs)

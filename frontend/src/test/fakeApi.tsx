@@ -43,7 +43,7 @@ export function mockApi(routes: Record<string, Handler>) {
       const req: Req = {
         method: init.method ?? "GET",
         path: url.replace(/^\/api\/v1/, ""),
-        body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
+        body: typeof init.body === "string" ? JSON.parse(init.body) : init.body,
         headers: (init.headers as Record<string, string>) ?? {},
       };
       calls.push(req);

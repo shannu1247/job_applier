@@ -37,7 +37,7 @@ export type SectionDef = {
   render: (item: Item) => { title: ReactNode; subtitle?: ReactNode; body?: ReactNode };
 };
 
-type Values = Record<string, string>;
+export type Values = Record<string, string>;
 
 export function toFormValues(fields: FieldDef[], item?: Item): Values {
   const values: Values = {};
@@ -75,6 +75,70 @@ export function fromFormValues(
     }
   }
   return { body, errors };
+}
+
+/** The inputs for one item, in a two-column grid. Shared with the resume review screen. */
+export function FieldInputs({
+  fields,
+  values,
+  prefix,
+  onChange,
+}: {
+  fields: FieldDef[];
+  values: Values;
+  prefix: string;
+  onChange: (name: string, value: string) => void;
+}) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {fields.map((f) => {
+        const id = `${prefix}-${f.name}`;
+        const common = {
+          id,
+          value: values[f.name] ?? "",
+          placeholder: f.placeholder,
+          "aria-required": f.required || undefined,
+        };
+        const set = (v: string) => onChange(f.name, v);
+        let control: ReactNode;
+        if (f.kind === "textarea" || f.kind === "lines") {
+          control = <Textarea {...common} onChange={(e) => set(e.target.value)} />;
+        } else if (f.kind === "select") {
+          control = (
+            <Select {...common} onChange={(e) => set(e.target.value)}>
+              {f.options?.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          );
+        } else {
+          const type = f.kind === "date" ? "date" : f.kind === "url" ? "url" : "text";
+          control = (
+            <Input
+              {...common}
+              type={type}
+              inputMode={f.kind === "number" ? "numeric" : undefined}
+              onChange={(e) => set(e.target.value)}
+            />
+          );
+        }
+        const wide = f.wide || f.kind === "textarea" || f.kind === "lines";
+        return (
+          <FormField
+            key={f.name}
+            id={id}
+            label={f.required ? `${f.label} *` : f.label}
+            hint={f.hint}
+            className={cn(wide && "sm:col-span-2")}
+          >
+            {control}
+          </FormField>
+        );
+      })}
+    </div>
+  );
 }
 
 function ItemEditor({
@@ -117,54 +181,12 @@ function ItemEditor({
       aria-label={item ? `Edit ${section.singular}` : `New ${section.singular}`}
       className="rounded-lg border bg-muted/30 p-4"
     >
-      <div className="grid gap-3 sm:grid-cols-2">
-        {section.fields.map((f) => {
-          const id = `${prefix}-${f.name}`;
-          const common = {
-            id,
-            value: values[f.name],
-            placeholder: f.placeholder,
-            "aria-required": f.required || undefined,
-          };
-          const set = (v: string) => setValues((s) => ({ ...s, [f.name]: v }));
-          let control: ReactNode;
-          if (f.kind === "textarea" || f.kind === "lines") {
-            control = <Textarea {...common} onChange={(e) => set(e.target.value)} />;
-          } else if (f.kind === "select") {
-            control = (
-              <Select {...common} onChange={(e) => set(e.target.value)}>
-                {f.options?.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </Select>
-            );
-          } else {
-            const type = f.kind === "date" ? "date" : f.kind === "url" ? "url" : "text";
-            control = (
-              <Input
-                {...common}
-                type={type}
-                inputMode={f.kind === "number" ? "numeric" : undefined}
-                onChange={(e) => set(e.target.value)}
-              />
-            );
-          }
-          const wide = f.wide || f.kind === "textarea" || f.kind === "lines";
-          return (
-            <FormField
-              key={f.name}
-              id={id}
-              label={f.required ? `${f.label} *` : f.label}
-              hint={f.hint}
-              className={cn(wide && "sm:col-span-2")}
-            >
-              {control}
-            </FormField>
-          );
-        })}
-      </div>
+      <FieldInputs
+        fields={section.fields}
+        values={values}
+        prefix={prefix}
+        onChange={(name, v) => setValues((s) => ({ ...s, [name]: v }))}
+      />
       {error && <Alert className="mt-3">{error}</Alert>}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button type="submit" size="sm" disabled={busy}>

@@ -8,11 +8,13 @@ import { DashboardPage } from "@/pages/DashboardPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProfilePage } from "@/pages/ProfilePage";
+import { ResumesPage } from "@/pages/ResumesPage";
 import { UpcomingPage } from "@/pages/UpcomingPage";
 
 /** Pages that are built. Every other menu item shows its "coming in phase N" page. */
 const PAGES: Record<string, ReactNode> = {
   "/profile": <ProfilePage />,
+  "/resumes": <ResumesPage />,
 };
 
 export function App() {

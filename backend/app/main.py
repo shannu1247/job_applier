@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import applications, auth, health, jobs, profile
+from app.api.v1 import applications, auth, health, jobs, profile, resumes
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from app.core.logging import setup_logging
@@ -51,7 +51,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
-    for router in (health.router, auth.router, profile.router, jobs.router, applications.router):
+    routers = (health, auth, profile, resumes, jobs, applications)
+    for router in (m.router for m in routers):
         app.include_router(router, prefix=settings.api_prefix)
     return app
 

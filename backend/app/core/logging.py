@@ -52,7 +52,7 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
     # Email addresses
     (re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"), "[EMAIL]"),
     # Phone numbers (7+ digits, optional + and separators)
-    (re.compile(r"(?<![\w.])\+?\d[\d\s\-()]{8,}\d(?![\w.])"), "[PHONE]"),
+    (re.compile(r"(?<![\w./-])\+?\d[\d\s\-()]{8,}\d(?![\w./-])"), "[PHONE]"),
 ]
 
 # Attributes every LogRecord has; anything else came from `extra=`.

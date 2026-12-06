@@ -7,7 +7,7 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 | 1. Architecture and project setup | ✅ done 2026-12-05 | backend 20 unit + 2 integration, frontend 6, typecheck, build, ruff |
 | 2. Database design and backend APIs | ✅ done 2026-12-05 | backend 83 tests (DB tests on real Postgres), Docker end-to-end smoke, ruff |
 | 3. Frontend dashboard and profile | ✅ done 2026-12-05 | frontend 25 tests, typecheck, build, live login/profile check through the Vite proxy |
-| 4. Resume upload and parsing | not started | |
+| 4. Resume upload and parsing | ✅ done 2026-12-05 | backend 115 tests (3 sample resume layouts + bad files), frontend 33 tests, live Docker upload check |
 | 5. Job description analysis | not started | |
 | 6. Resume matching engine | not started | |
 | 7. Cold email generation | not started | |
@@ -55,3 +55,17 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - [x] Live check: login, profile save, skill add, duplicate 409, bad URL 422, no-CSRF 403, logout via `localhost:5173` (temp user deleted)
 - Note: run `npm test` from PowerShell; under Git Bash on this PC Vitest can load twice ("failed to find the current suite").
 - Note: the dashboard stays a shell until Phase 12 (analytics).
+
+## Phase 4 details
+- [x] Upload checks: PDF only (real `%PDF` content, not just the name), max 5 MB, max 10 pages, no password-protected or damaged files
+- [x] Same file twice → refused (409) with the existing resume's id; duplicates are per user
+- [x] Files stored as `storage/resumes/<user>/<resume id>.pdf` (the uploaded name is never used as a path); download returns the exact bytes
+- [x] First resume becomes the default; "make default", rename, re-read, delete (file removed, another resume becomes default)
+- [x] Reader: PyMuPDF lines with layout hints (bold, indent, links behind words) → rule-based sections, contact, skills, projects, experience, education, achievements
+- [x] Scanned (image-only) PDFs are kept but marked "could not read" with a clear reason
+- [x] Review screen: tick/edit every item; nothing is saved until you press "Add"; existing profile items are never changed; repeats are skipped; items get a "From resume" mark
+- [x] Tests on 3 different layouts (LaTeX-style, plain Word-style without bold, two-line headers) + scanned, encrypted, damaged, too long, too large
+- [x] Docker: storage folder now owned by the app user (was a permission error); the empty `appdata` volume was recreated
+- [x] Log redaction no longer mistakes ids in URLs for phone numbers
+- Note: two-column resume layouts may read in the wrong order; the review step catches this. Phase 5 can add an LLM pass for hard layouts.
+- Note: parsing runs inside the upload request (well under a second), not in the worker queue as first planned; simpler, and fast enough.

@@ -12,7 +12,8 @@ RUN pip install -r requirements.txt
 COPY . .
 
 # Run as a non-root user.
-RUN useradd --create-home --uid 10001 appuser && chown -R appuser /app
+# /data/storage holds uploaded files (a Docker volume); it must belong to appuser.
+RUN useradd --create-home --uid 10001 appuser     && mkdir -p /data/storage     && chown -R appuser /app /data
 USER appuser
 
 EXPOSE 8000
