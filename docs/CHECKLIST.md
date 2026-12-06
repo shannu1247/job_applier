@@ -9,7 +9,7 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 | 3. Frontend dashboard and profile | ✅ done 2026-12-05 | frontend 25 tests, typecheck, build, live login/profile check through the Vite proxy |
 | 4. Resume upload and parsing | ✅ done 2026-12-05 | backend 115 tests (3 sample resume layouts + bad files), frontend 33 tests, live Docker upload check |
 | 5. Job description analysis | ✅ done 2026-12-06 | backend 184 tests (5 recorded job posts, Groq mocked) + 2 live LLM tests, frontend 40 tests, typecheck, build, ruff, live Docker check |
-| 6. Resume matching engine | not started | |
+| 6. Resume matching engine | ✅ done 2026-12-06 | backend 224 tests (32 matcher tests with hand-checked scores, 8 matching API tests), frontend 44 tests, typecheck, build, ruff, live Docker check |
 | 7. Cold email generation | not started | |
 | 8. Gmail OAuth and sending | not started | |
 | 10. Excel tracker (moved before 9) | not started | |
@@ -84,3 +84,17 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - Note: the optional Anthropic provider is not built yet; `LLM_PROVIDER=anthropic` gives a clear "not available yet" message. Add it when you want the paid option.
 - Note: the link check resolves DNS before fetching; a host that changes its DNS answer between the check and the fetch (DNS rebinding) is not fully covered. Fine for a single-user local app; revisit in Phase 13.
 - Note: no app-side rate limit on `/jobs/analyze` yet (Groq's free-tier limit applies); the Redis rate limits are part of Phase 13.
+
+## Phase 6 details
+- [x] Free: scoring is fixed rules in code (no AI calls, no cost); scorer version `match-1`
+- [x] Formula from the plan: 40 required skills + 10 nice-to-have + 20 experience + 15 projects + 10 education + 5 location/career stage. A part the post does not ask for is left out and the rest are scaled up, so it never counts against you
+- [x] Skill evidence: skills list / project or job tech stack / named in project, job or resume text (word boundaries; "Java" is not found in "JavaScript", short names like "Go" are never searched in text) / implied (FastAPI → Python, PostgreSQL → SQL) = full credit; related only (MySQL for PostgreSQL) = half
+- [x] Alias table extended (Tailwind, Spring Boot, Power BI, OOP, DSA, S3/EC2, ...), plus `IMPLIES` and `RELATED` tables in `app/domain/skills.py`
+- [x] Experience: months from dated jobs, overlaps counted once, current job up to today; related work full, other work half
+- [x] Education: degree level (diploma → PhD, incl. B.A./B.Com) and field (computing / engineering / science); "or related" and "or equivalent experience" handled
+- [x] Every resume that could be read is scored, plus "Your full profile"; best resume is recommended (tie → default resume); unreadable resumes are left out
+- [x] Each part has a plain reason; suggestions: skill in profile but not in this resume, missing skill, related skill to mention, project to lead with, years gap, relocation
+- [x] `POST /jobs/{id}/match`, `GET /jobs/{id}/match` (with `stale` from a hash of the inputs, not timestamps), `match_score` in the jobs list; 409 if the job was not analyzed, 404 for other users' jobs
+- [x] UI: score badge on saved jobs, "Match" panel (best resume, tabs to compare resumes, breakdown table, skill evidence chips, suggestions, Recalculate); opens by itself after saving a job and re-scores by itself when out of date
+- [x] Live: 2 sample PDFs uploaded to the Docker API, real job analyzed and matched (stronger resume 83 vs 58 recommended), list score and `stale` checked (temp user deleted)
+- Note: skills saved before Phase 6 keep their old `canonical_name` (e.g. "tailwind" instead of "tailwind css"); matching recomputes names itself, so scores are right. Only the "same skill twice" check on the profile page could miss such a pair.

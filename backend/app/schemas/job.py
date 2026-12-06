@@ -142,3 +142,4 @@ class JobOut(ORMModel):
     created_at: datetime
     latest_description: str | None = None
     analysis: JobAnalysis | None = None
+    match_score: int | None = None  # best stored match score (Phase 6)

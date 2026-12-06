@@ -8,7 +8,9 @@ from app.llm.base import LLMProvider, get_llm
 from app.models import Job
 from app.schemas.common import Page
 from app.schemas.job import AnalyzeIn, AnalyzeOut, JobAnalysis, JobIn, JobOut, JobPatch
+from app.schemas.match import MatchReport
 from app.services import jobs as svc
+from app.services import matching
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -20,6 +22,7 @@ def _out(db: DbDep, job: Job) -> JobOut:
     if desc := svc.latest_description(db, job.id):
         out.latest_description = desc.raw_text
         out.analysis = JobAnalysis.model_validate(desc.extracted) if desc.extracted else None
+    out.match_score = matching.best_scores(db, [job.id]).get(job.id)
     return out
 
 
@@ -44,8 +47,10 @@ def list_jobs(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page[JobOut]:
     rows, total = svc.list_jobs(db, user.id, q, limit, offset)
-    return Page(items=[JobOut.model_validate(j) for j in rows], total=total, limit=limit,
-                offset=offset)  # fmt: skip
+    scores = matching.best_scores(db, [j.id for j in rows])
+    items = [JobOut.model_validate(j).model_copy(update={"match_score": scores.get(j.id)})
+             for j in rows]  # fmt: skip
+    return Page(items=items, total=total, limit=limit, offset=offset)
 
 
 @router.get("/{job_id}", response_model=JobOut)
@@ -56,6 +61,17 @@ def get_job(job_id: uuid.UUID, user: CurrentUser, db: DbDep) -> JobOut:
 @router.post("/{job_id}/analyze", response_model=JobOut)
 def reanalyze_job(job_id: uuid.UUID, user: CurrentUser, db: DbDep, llm: LLMDep) -> JobOut:
     return _out(db, svc.reanalyze(db, user.id, llm, job_id))
+
+
+@router.post("/{job_id}/match", response_model=MatchReport)
+def match_job(job_id: uuid.UUID, user: CurrentUser, db: DbDep) -> MatchReport:
+    """Score the job against every readable resume and the full profile (no AI, free)."""
+    return matching.compute_match(db, user.id, job_id)
+
+
+@router.get("/{job_id}/match", response_model=MatchReport)
+def get_job_match(job_id: uuid.UUID, user: CurrentUser, db: DbDep) -> MatchReport:
+    return matching.get_match(db, user.id, job_id)
 
 
 @router.patch("/{job_id}", response_model=JobOut)

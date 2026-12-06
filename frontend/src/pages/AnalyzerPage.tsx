@@ -1,7 +1,8 @@
-import { ExternalLink, Search, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, Search, Sparkles } from "lucide-react";
 import { type FormEvent, useState } from "react";
 
 import { AnalysisReview } from "@/components/jobs/AnalysisReview";
+import { MatchPanel, scoreVariant } from "@/components/jobs/MatchPanel";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { type Job, JOB_TYPE_LABELS, useAnalyzeJob, useDeleteJob, useJobs } from 
 const MIN_TEXT = 50;
 const MAX_TEXT = 50_000;
 
-function SavedJobRow({ job }: { job: Job }) {
+function SavedJobRow({ job, open, onToggle }: { job: Job; open: boolean; onToggle: () => void }) {
   const remove = useDeleteJob();
   const [confirm, setConfirm] = useState(false);
   return (
@@ -24,12 +25,21 @@ function SavedJobRow({ job }: { job: Job }) {
             <span className="font-medium">{job.title}</span>
             <span className="text-muted-foreground">at {job.company_name}</span>
             {job.job_type !== "unknown" && <Badge variant="muted">{JOB_TYPE_LABELS[job.job_type]}</Badge>}
+            {job.match_score !== null && (
+              <Badge variant={scoreVariant(job.match_score)} aria-label={`Match score ${job.match_score}`}>
+                {job.match_score} / 100
+              </Badge>
+            )}
           </div>
           <p className="text-xs text-muted-foreground">
             {job.location ? `${job.location} · ` : ""}saved {new Date(job.created_at).toLocaleDateString()}
           </p>
         </div>
         <div className="flex gap-2">
+          <Button size="sm" variant={open ? "secondary" : "default"} aria-expanded={open} onClick={onToggle}>
+            {open ? <ChevronUp /> : <ChevronDown />}
+            Match
+          </Button>
           {job.application_url && (
             <Button size="sm" variant="outline" asChild>
               <a href={job.application_url} target="_blank" rel="noreferrer noopener">
@@ -55,18 +65,25 @@ function SavedJobRow({ job }: { job: Job }) {
         </div>
       </div>
       {remove.error && <Alert className="mt-2">{errorMessage(remove.error)}</Alert>}
+      {open && (
+        <div className="mt-3 border-t pt-3">
+          <MatchPanel jobId={job.id} />
+        </div>
+      )}
     </li>
   );
 }
 
-function SavedJobs() {
+function SavedJobs({ openId, setOpenId }: { openId: string | null; setOpenId: (id: string | null) => void }) {
   const [q, setQ] = useState("");
   const jobs = useJobs(q);
   return (
     <Card>
       <CardHeader>
         <CardTitle>Saved jobs</CardTitle>
-        <CardDescription>Jobs you analyzed and saved. Match scores come in the next phase.</CardDescription>
+        <CardDescription>
+          Press “Match” to see how well each of your resumes fits a job, and why. Scoring uses fixed rules, not AI.
+        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="relative max-w-sm">
@@ -82,7 +99,12 @@ function SavedJobs() {
         {jobs.data && jobs.data.items.length > 0 && (
           <ul className="flex flex-col gap-2">
             {jobs.data.items.map((j) => (
-              <SavedJobRow key={j.id} job={j} />
+              <SavedJobRow
+                key={j.id}
+                job={j}
+                open={openId === j.id}
+                onToggle={() => setOpenId(openId === j.id ? null : j.id)}
+              />
             ))}
           </ul>
         )}
@@ -96,6 +118,7 @@ export function AnalyzerPage() {
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const [saved, setSaved] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const trimmed = text.trim();
   const tooShort = trimmed.length > 0 && trimmed.length < MIN_TEXT;
@@ -154,8 +177,9 @@ export function AnalyzerPage() {
           <AnalysisReview
             key={analyze.submittedAt}
             result={analyze.data}
-            onSaved={(title) => {
-              setSaved(title);
+            onSaved={(job) => {
+              setSaved(`${job.title} at ${job.company_name}`);
+              setOpenId(job.id); // show its match right away
               setText("");
               setUrl("");
               analyze.reset();
@@ -164,7 +188,7 @@ export function AnalyzerPage() {
           />
         )}
 
-        <SavedJobs />
+        <SavedJobs openId={openId} setOpenId={setOpenId} />
       </div>
     </>
   );

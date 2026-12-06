@@ -8,6 +8,7 @@ import { Alert, FormField, Input, Select } from "@/components/ui/form";
 import { ApiError, errorMessage } from "@/lib/api";
 import {
   type AnalyzeResult,
+  type Job,
   JOB_TYPE_LABELS,
   type JobAnalysis,
   type JobType,
@@ -123,7 +124,7 @@ export function AnalysisReview({
   onDiscard,
 }: {
   result: AnalyzeResult;
-  onSaved: (title: string) => void;
+  onSaved: (job: Job) => void;
   onDiscard: () => void;
 }) {
   const { analysis, duplicate } = result;
@@ -167,7 +168,7 @@ export function AnalysisReview({
         description: result.description,
         analysis: edited,
       },
-      { onSuccess: (job) => onSaved(`${job.title} at ${job.company_name}`) },
+      { onSuccess: onSaved },
     );
   }
 

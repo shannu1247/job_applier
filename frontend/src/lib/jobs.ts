@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { apiDelete, apiGet, apiPost } from "./api";
+import { ApiError, apiDelete, apiGet, apiPost } from "./api";
 
 export type JobType = "internship" | "full_time" | "part_time" | "contract" | "unknown";
 export type WorkMode = "onsite" | "remote" | "hybrid" | "unknown";
@@ -63,6 +63,49 @@ export type Job = {
   created_at: string;
   latest_description: string | null;
   analysis: JobAnalysis | null;
+  /** Best stored match score (resumes first), or null when not matched yet. */
+  match_score: number | null;
+};
+
+export type SkillEvidence = {
+  skill: string;
+  required: boolean;
+  credit: number;
+  how: "skill" | "project" | "experience" | "text" | "implied" | "related" | "missing";
+  source: string | null;
+};
+
+export type ScoreComponent = {
+  key: string;
+  label: string;
+  weight: number;
+  applicable: boolean;
+  value: number;
+  max_points: number;
+  points: number;
+  reason: string;
+};
+
+export type MatchResult = {
+  resume_id: string | null;
+  label: string;
+  is_default: boolean;
+  score: number;
+  components: ScoreComponent[];
+  skills: SkillEvidence[];
+  matched_skills: string[];
+  missing_skills: string[];
+  suggestions: string[];
+  note: string | null;
+};
+
+export type MatchReport = {
+  job_id: string;
+  scorer_version: string;
+  computed_at: string;
+  stale: boolean;
+  recommended_resume_id: string | null;
+  results: MatchResult[];
 };
 
 export type NewJob = {
@@ -108,5 +151,34 @@ export function useDeleteJob() {
   return useMutation({
     mutationFn: (id: string) => apiDelete(`/jobs/${id}`),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+const matchKey = (jobId: string) => ["jobs", jobId, "match"] as const;
+
+/** Stored match for a job; null when it has not been matched yet. */
+export function useJobMatch(jobId: string) {
+  return useQuery({
+    queryKey: matchKey(jobId),
+    queryFn: async () => {
+      try {
+        return await apiGet<MatchReport>(`/jobs/${jobId}/match`);
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
+      }
+    },
+  });
+}
+
+/** Score the job against every readable resume and the full profile. Free: no AI. */
+export function useComputeMatch(jobId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<MatchReport>(`/jobs/${jobId}/match`),
+    onSuccess: (report) => {
+      qc.setQueryData(matchKey(jobId), report);
+      qc.invalidateQueries({ queryKey: KEY, exact: false, predicate: (q) => q.queryKey.length === 2 });
+    },
   });
 }
