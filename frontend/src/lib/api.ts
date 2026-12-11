@@ -33,8 +33,13 @@ function readCookie(name: string): string | null {
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-export async function apiRequest<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+export async function apiRequest<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  extraHeaders: Record<string, string> = {},
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json", ...extraHeaders };
   const isForm = body instanceof FormData;
   // FormData sets its own multipart Content-Type (with the boundary).
   if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
@@ -55,7 +60,8 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
 }
 
 export const apiGet = <T>(path: string) => apiRequest<T>("GET", path);
-export const apiPost = <T>(path: string, body?: unknown) => apiRequest<T>("POST", path, body);
+export const apiPost = <T>(path: string, body?: unknown, headers?: Record<string, string>) =>
+  apiRequest<T>("POST", path, body, headers);
 export const apiPut = <T>(path: string, body?: unknown) => apiRequest<T>("PUT", path, body);
 export const apiDelete = (path: string) => apiRequest<void>("DELETE", path);
 export const apiPatch = <T>(path: string, body?: unknown) => apiRequest<T>("PATCH", path, body);

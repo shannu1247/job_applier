@@ -7,10 +7,12 @@ import { NAV_ITEMS } from "@/lib/navigation";
 import { AnalyzerPage } from "@/pages/AnalyzerPage";
 import { ColdEmailPage } from "@/pages/ColdEmailPage";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { EmailHistoryPage } from "@/pages/EmailHistoryPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { ResumesPage } from "@/pages/ResumesPage";
+import { SettingsPage } from "@/pages/SettingsPage";
 import { UpcomingPage } from "@/pages/UpcomingPage";
 
 /** Pages that are built. Every other menu item shows its "coming in phase N" page. */
@@ -19,6 +21,8 @@ const PAGES: Record<string, ReactNode> = {
   "/resumes": <ResumesPage />,
   "/analyzer": <AnalyzerPage />,
   "/cold-email": <ColdEmailPage />,
+  "/emails": <EmailHistoryPage />,
+  "/settings": <SettingsPage />,
 };
 
 export function App() {

@@ -1,6 +1,7 @@
 import { CheckCircle2, Paperclip, RefreshCw, Save, XCircle } from "lucide-react";
 import { useState } from "react";
 
+import { SendPanel } from "@/components/emails/SendPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +23,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Edit a draft. The word rule is shown live; the server re-runs every check on save.
- * Nothing here sends the email.
+ * Sending happens only through the approval step in <SendPanel>.
  */
 export function DraftEditor({ draft, onDeleted }: { draft: EmailDraft; onDeleted: () => void }) {
   const update = useUpdateDraft();
@@ -40,7 +41,13 @@ export function DraftEditor({ draft, onDeleted }: { draft: EmailDraft; onDeleted
   const wordsOk = words >= MIN_WORDS && words <= MAX_WORDS;
   const changed =
     to !== draft.to_email || subject !== draft.subject || message !== draft.message || signature !== draft.signature;
-  const editable = draft.status === "draft";
+  const editable = draft.status === "draft" || draft.status === "failed";
+  const failedChecks = draft.checks.filter((c) => !c.ok).length;
+  const blocked = changed
+    ? "Save your changes first."
+    : failedChecks > 0
+      ? "Fix the failed checks first."
+      : null;
   const busy = update.isPending || regenerate.isPending || remove.isPending;
   const error = update.error ?? regenerate.error ?? remove.error;
 
@@ -60,7 +67,7 @@ export function DraftEditor({ draft, onDeleted }: { draft: EmailDraft; onDeleted
           {draft.job_title} at {draft.company_name}
         </CardTitle>
         <CardDescription>
-          Drafts are never sent from here. Sending, after your approval, comes with Gmail in the next phase.
+          Nothing is sent until you approve it below. It goes out from your own Gmail.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
@@ -119,6 +126,7 @@ export function DraftEditor({ draft, onDeleted }: { draft: EmailDraft; onDeleted
         </details>
 
         {error && <Alert>{errorMessage(error)}</Alert>}
+        <SendPanel draft={draft} blocked={blocked} />
         {editable && (
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={save} disabled={!changed || busy || !subject.trim() || !message.trim()}>

@@ -1,0 +1,147 @@
+[
+  {
+    "post": "internship",
+    "style": "natural",
+    "match_score": 96,
+    "ok": true,
+    "rounds": 1,
+    "llm_calls": 2,
+    "tokens": 4712,
+    "words": "90",
+    "failed": [],
+    "subject": "Backend Engineering Intern – FastAPI experience",
+    "message": "Hi Priya,\n\nI'm Ada Lovelace, a B.Tech Computer Science student at IIIT Nagpur, graduating 2027. During my May‑July 2025 internship at Acme Analytics I built internal reporting APIs with Python, FastAPI and PostgreSQL that were used by three teams. I also created a Billing API for a clinic, using FastAPI, PostgreSQL and Redis, with background jobs and caching. These experiences gave me solid practice writing REST endpoints, SQL migrations and tests, exactly what the role requires. Could we arrange a brief call to discuss further? My resume is attached.\n\nThanks,",
+    "facts": [
+      "Name: Ada Lovelace",
+      "Education: B.Tech in Computer Science at IIIT Nagpur, graduating 2027",
+      "Skills that match this job: Python, FastAPI, PostgreSQL",
+      "Project \"Billing API\": built with FastAPI, PostgreSQL, Redis. A REST API for clinic invoices with background jobs and caching.",
+      "Work: Software Engineering Intern at Acme Analytics (May 2025 – Jul 2025), used Python, FastAPI, PostgreSQL. Built internal reporting APIs used by 3 teams.",
+      "Resume: attached to the email"
+    ]
+  },
+  {
+    "post": "senior_hybrid",
+    "style": "direct",
+    "match_score": 16,
+    "ok": true,
+    "rounds": 1,
+    "llm_calls": 2,
+    "tokens": 4663,
+    "words": "79",
+    "failed": [],
+    "subject": "Software Engineer – built reporting APIs for three teams",
+    "message": "Hi Orbitware Technologies team,\n\nI’m Ada Lovelace, a B.Tech Computer Science student at IIIT Nagpur, graduating 2027. At Acme Analytics (May‑Jul 2025) I built internal reporting APIs with Python, FastAPI and PostgreSQL, serving three teams and improving data access. My coursework has prepared me to design scalable services, and I’m keen to apply that foundation to Go and Java microservices on Kubernetes at Orbitware. My resume is attached; could we arrange a short call to discuss the role?\n\nThanks,",
+    "facts": [
+      "Name: Ada Lovelace",
+      "Education: B.Tech in Computer Science at IIIT Nagpur, graduating 2027",
+      "Work: Software Engineering Intern at Acme Analytics (May 2025 – Jul 2025), used Python, FastAPI, PostgreSQL. Built internal reporting APIs used by 3 teams.",
+      "Resume: attached to the email"
+    ]
+  },
+  {
+    "post": "agency_remote",
+    "style": "technical",
+    "match_score": 47,
+    "ok": true,
+    "rounds": 1,
+    "llm_calls": 2,
+    "tokens": 4439,
+    "words": "78",
+    "failed": [],
+    "subject": "Frontend Developer – React & TypeScript experience",
+    "message": "Hi Arjun,\n\nAt Acme Analytics I interned on internal reporting APIs built with FastAPI and PostgreSQL, serving three teams. Earlier I created the Job Applier dashboard using React and TypeScript, delivering a responsive UI that consumes FastAPI endpoints. Both experiences gave me hands‑on work integrating REST APIs into front‑end features. I’m interested in the remote Frontend Developer contract and would appreciate a short call to explore how I can contribute. My resume is attached for your review.\n\nThanks,",
+    "facts": [
+      "Name: Ada Lovelace",
+      "Education: B.Tech in Computer Science at IIIT Nagpur, graduating 2027",
+      "Skills that match this job: React, TypeScript, REST APIs",
+      "Project \"Job Applier\": built with React, TypeScript, FastAPI. A dashboard that tracks job applications and drafts emails.",
+      "Work: Software Engineering Intern at Acme Analytics (May 2025 – Jul 2025), used Python, FastAPI, PostgreSQL. Built internal reporting APIs used by 3 teams.",
+      "Resume: attached to the email"
+    ]
+  },
+  {
+    "post": "aliases",
+    "style": "natural",
+    "match_score": 72,
+    "ok": true,
+    "rounds": 1,
+    "llm_calls": 2,
+    "tokens": 4328,
+    "words": "86",
+    "failed": [],
+    "subject": "Full Stack Developer – React and Postgres experience",
+    "message": "Hi Kestrel Apps team,\n\nI'm a B.Tech Computer Science student at IIIT Nagpur, graduating in 2027, and I'm interested in your Full Stack Developer (Fresher) role.\n\nAt Acme Analytics I built internal reporting APIs with FastAPI and PostgreSQL that supported three teams. I also created a React‑TypeScript dashboard, Job Applier, to track job applications. These projects gave me solid experience with JavaScript, React, and Postgres—exactly the stack you use. Could we schedule a short call to discuss how I might contribute? My resume is attached.\n\nThanks,",
+    "facts": [
+      "Name: Ada Lovelace",
+      "Education: B.Tech in Computer Science at IIIT Nagpur, graduating 2027",
+      "Skills that match this job: JS, ReactJS, Postgres",
+      "Project \"Job Applier\": built with React, TypeScript, FastAPI. A dashboard that tracks job applications and drafts emails.",
+      "Work: Software Engineering Intern at Acme Analytics (May 2025 – Jul 2025), used Python, FastAPI, PostgreSQL. Built internal reporting APIs used by 3 teams.",
+      "Resume: attached to the email"
+    ]
+  },
+  {
+    "post": "no_contact",
+    "style": "direct",
+    "match_score": 61,
+    "ok": true,
+    "rounds": 1,
+    "llm_calls": 2,
+    "tokens": 4268,
+    "words": "93",
+    "failed": [],
+    "subject": "Data Analyst Intern – SQL & Python experience",
+    "message": "Hi Lumen Retail team,\n\nI am a B.Tech Computer Science student at IIIT Nagpur, graduating in 2027. At Acme Analytics I interned as a software engineer, building internal reporting APIs with Python and PostgreSQL that served three teams. I also created a Billing API with FastAPI, PostgreSQL and pandas for clinic invoicing, handling data cleaning and caching. These projects sharpened my SQL, Python and pandas skills, ready for cleaning sales data and building Power BI dashboards. Could we arrange a brief call to discuss how I can contribute? My resume is attached.\n\nThanks,",
+    "facts": [
+      "Name: Ada Lovelace",
+      "Education: B.Tech in Computer Science at IIIT Nagpur, graduating 2027",
+      "Skills that match this job: SQL, Python, pandas",
+      "Project \"Billing API\": built with FastAPI, PostgreSQL, Redis. A REST API for clinic invoices with background jobs and caching.",
+      "Work: Software Engineering Intern at Acme Analytics (May 2025 – Jul 2025), used Python, FastAPI, PostgreSQL. Built internal reporting APIs used by 3 teams.",
+      "Resume: attached to the email"
+    ]
+  },
+  {
+    "post": "ml_intern",
+    "style": "technical",
+    "match_score": 51,
+    "ok": true,
+    "rounds": 1,
+    "llm_calls": 2,
+    "tokens": 4829,
+    "words": "94",
+    "failed": [],
+    "subject": "Machine Learning Intern – AI bug‑reproduction project",
+    "message": "Hi Meera,\n\nAt IIIT Nagpur I’m completing a B.Tech in Computer Science (2027). For my Heisenbug project I built an AI agent with Python, LangGraph and Docker that parses issue reports, reproduces bugs, and searches a repository—experience directly relevant to document‑understanding pipelines. As a Software Engineering Intern at Acme Analytics (May–Jul 2025) I created FastAPI reporting APIs in Python backed by PostgreSQL, serving three internal teams and handling data pipelines at scale. I would welcome a short call to discuss how this background fits the Machine Learning Intern role. My resume is attached.\n\nThanks,",
+    "facts": [
+      "Name: Ada Lovelace",
+      "Education: B.Tech in Computer Science at IIIT Nagpur, graduating 2027",
+      "Skills that match this job: Python, pandas, Docker",
+      "Project \"Heisenbug\": built with Python, LangGraph, Docker. An AI agent that reproduces bugs from issue reports and finds them in a repository.",
+      "Work: Software Engineering Intern at Acme Analytics (May 2025 – Jul 2025), used Python, FastAPI, PostgreSQL. Built internal reporting APIs used by 3 teams.",
+      "Resume: attached to the email"
+    ]
+  },
+  {
+    "post": "frontend_ft",
+    "style": "natural",
+    "match_score": 64,
+    "ok": true,
+    "rounds": 2,
+    "llm_calls": 4,
+    "tokens": 8716,
+    "words": "102",
+    "failed": [],
+    "subject": "Frontend Engineer – React & TypeScript project",
+    "message": "Hi Lattice Commerce team,\n\nMy name is Ada Lovelace, a B.Tech Computer Science student at IIIT Nagpur, and I’m reaching out about the Frontend Engineer role.\n\nI built a job‑application dashboard called “Job Applier” using React and TypeScript, which gave me hands‑on experience creating responsive interfaces and managing state. I also work daily with JavaScript, ensuring clean client‑side code. I believe this background aligns well with building a merchant dashboard at Lattice Commerce. Would you be open to a brief call to discuss if my experience fits, or could you forward my résumé to the hiring team? My résumé is attached.\n\nThanks,",
+    "facts": [
+      "Name: Ada Lovelace",
+      "Education: B.Tech in Computer Science at IIIT Nagpur, graduating 2027",
+      "Skills that match this job: React, TypeScript, JavaScript",
+      "Project \"Job Applier\": built with React, TypeScript, FastAPI. A dashboard that tracks job applications and drafts emails.",
+      "Work: Software Engineering Intern at Acme Analytics (May 2025 – Jul 2025), used Python, FastAPI, PostgreSQL. Built internal reporting APIs used by 3 teams.",
+      "Resume: attached to the email"
+    ]
+  }
+]

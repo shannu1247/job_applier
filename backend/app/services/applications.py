@@ -188,6 +188,32 @@ def mark_email_sent(
     return app
 
 
+def confirm_email_sent_by_user(
+    db: Session, app: Application, *, email_id: uuid.UUID, sent_at: datetime | None = None
+) -> Application:
+    """You checked your Gmail Sent folder after an unclear send and saw the email there.
+
+    Gmail gave no message id in this case, so the proof is your confirmation, recorded
+    as a user event (like a website submission you confirm yourself).
+    """
+    if app.method != ApplicationMethod.COLD_EMAIL:
+        raise InvalidStateError("Only cold-email applications can be marked as email sent")
+    if app.email_sent:
+        return app
+    sent_at = sent_at or datetime.now(UTC)
+    app.email_sent = True
+    app.email_sent_at = sent_at
+    app.date_applied = app.date_applied or sent_at.date()
+    app.pipeline_status = _advance(app.pipeline_status, PipelineStatus.EMAIL_SENT)
+    app.attempt_status = AttemptStatus.NONE
+    app.attempt_error = None
+    _event(db, app, "email_sent", EventActor.USER, confirmation="user_confirmed",
+           email_id=str(email_id))  # fmt: skip
+    db.commit()
+    db.refresh(app)
+    return app
+
+
 def mark_submitted(
     db: Session,
     app: Application,

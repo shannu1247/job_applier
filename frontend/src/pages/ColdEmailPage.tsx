@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, FormField, Input, Select } from "@/components/ui/form";
 import { errorMessage } from "@/lib/api";
-import { type EmailDraft, type EmailStyle, STYLE_INFO, useCreateDraft, useEmails } from "@/lib/emails";
+import { type EmailDraft, type EmailStyle, STATUS_INFO, STYLE_INFO, useCreateDraft, useEmails } from "@/lib/emails";
 import { useJobs } from "@/lib/jobs";
 import { useResumes } from "@/lib/resumes";
 import { cn } from "@/lib/utils";
@@ -106,7 +106,7 @@ function DraftList({ jobId, selected, onSelect }: { jobId: string; selected: str
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{jobId ? "Drafts for this job" : "All drafts"}</CardTitle>
+        <CardTitle>{jobId ? "Emails for this job" : "All emails"}</CardTitle>
       </CardHeader>
       <CardContent>
         {emails.isPending && <p className="text-sm text-muted-foreground">Loading…</p>}
@@ -127,7 +127,7 @@ function DraftList({ jobId, selected, onSelect }: { jobId: string; selected: str
                       {d.job_title} at {d.company_name} · to {d.to_email} · {d.word_count} words
                     </span>
                     <span className="ml-auto flex gap-1">
-                      <Badge variant="muted">{d.status}</Badge>
+                      <Badge variant={STATUS_INFO[d.status].variant}>{STATUS_INFO[d.status].label}</Badge>
                       {failed === 0 ? <Badge variant="success">checks ok</Badge> : <Badge variant="destructive">{failed} check{failed > 1 ? "s" : ""} failed</Badge>}
                     </span>
                   </button>
@@ -157,7 +157,7 @@ export function ColdEmailPage() {
     <>
       <PageHeader
         title="Cold Email Generator"
-        description="Short, personal emails built only from your real facts. You review and edit every draft."
+        description="Short, personal emails built only from your real facts. You review, edit and approve every one before it is sent."
       />
       <div className="flex flex-col gap-6">
         <NewDraftForm jobId={jobId} setJobId={setJobId} onCreated={(d) => setSelected(d.id)} />

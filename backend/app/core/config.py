@@ -49,8 +49,12 @@ class Settings(BaseSettings):
     # reasoning model. The exact model list is re-checked in Phase 5.
     llm_provider: Literal["groq", "anthropic"] = "groq"
     llm_model: str = "openai/gpt-oss-120b"
+    # Google OAuth + Gmail (Phase 8). The redirect URI must match the one registered
+    # in Google Cloud exactly. After connecting, the browser goes back to frontend_url.
     google_client_id: str | None = None
     google_client_secret: SecretStr | None = None
+    google_redirect_uri: str = "http://localhost:8000/api/v1/integrations/google/callback"
+    frontend_url: str = "http://localhost:5173"
 
     @field_validator("log_level")
     @classmethod

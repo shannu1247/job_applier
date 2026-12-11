@@ -11,7 +11,7 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 | 5. Job description analysis | ✅ done 2026-12-06 | backend 184 tests (5 recorded job posts, Groq mocked) + 2 live LLM tests, frontend 40 tests, typecheck, build, ruff, live Docker check |
 | 6. Resume matching engine | ✅ done 2026-12-06 | backend 224 tests (32 matcher tests with hand-checked scores, 8 matching API tests), frontend 44 tests, typecheck, build, ruff, live Docker check |
 | 7. Cold email generation | ✅ done 2026-12-06 | backend 285 tests (rules, pipeline with scripted LLM, drafts API), frontend 49 tests, typecheck, build, ruff, live batch 17/17 posts passed every rule (free daily quota ran out before the last 3), live Docker check |
-| 8. Gmail OAuth and sending | not started | |
+| 8. Gmail OAuth and sending | ✅ done 2026-12-11 | backend 343 tests (58 new: Google client with HTTP mocked, MIME, connect/send/fail/timeout/duplicate/idempotency API tests), frontend 60 tests, typecheck, build, ruff, live Docker check, 1 real send to your own address (Gmail id saved, resume attached, application APP-000002 marked email sent) |
 | 10. Excel tracker (moved before 9) | not started | |
 | 9. Playwright automation | not started | |
 | 11. Follow-ups | not started | |
@@ -117,3 +117,26 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - [x] Live Docker: draft written in 1 round (110 words, all checks OK); an edit adding "Kubernetes" was flagged; job delete removed its drafts (temp user deleted)
 - Note: the live check found a made-up "computer science student" (resume said ECE) and a project number credited to a job; both are now caught by the fact check (degree/field phrases) and the prompt keeps each detail with its own item.
 - Note: the free tier allows about 20 emails a day of batch testing; normal use (a few drafts) is well inside it.
+
+## Phase 8 details
+- [x] Google OAuth with PKCE (S256), `access_type=offline`, `prompt=consent`; scopes `gmail.send` + `openid email` only (the app cannot read your mailbox)
+- [x] `state` is a random nonce; the PKCE verifier and your user id ride in a signed, 10-minute, httpOnly cookie, so a callback only works in the browser session that started it (forged state, missing cookie, another user's cookie and logged-out callbacks all refused)
+- [x] Tokens stored only as Fernet ciphertext (`app/core/crypto.py`); refreshed 2 minutes before expiry; if Google refuses the refresh, the tokens are dropped and the UI says "connect again"
+- [x] Unticked "send email" permission on Google's screen → refused, and the half grant is revoked
+- [x] Disconnect revokes at Google and deletes the tokens (still deleted if Google cannot be reached; the UI says how to remove it by hand)
+- [x] Google calls over plain HTTPS with httpx (`app/integrations/google.py`), no Google SDK; tests mock them with respx
+- [x] `POST /emails/drafts/{id}/approve-and-send` needs an `Idempotency-Key` (new per click): the same key never sends twice; the draft row is locked; one cold email per (job, recipient) by the partial unique index
+- [x] Before sending: Gmail connected, every check passes again, no unsaved changes (UI), the attached resume still exists with the same SHA-256
+- [x] Message: plain text (no HTML, no tracking), our own Message-ID saved before sending (for follow-up threading), the resume PDF attached, header injection refused
+- [x] Results: Gmail id → `sent` + application `email_sent` (with event); 4xx or no connection → `failed` (nothing went out; edit and send again); timeout after the request left, 5xx or a crash → `needs_check`, never retried by itself; you look in Gmail Sent and answer "it is there" / "it is not there"
+- [x] A `sending` row older than 5 minutes (app stopped mid-send) becomes `needs_check`
+- [x] Logs: status, timing and ids only; checked that no token, address or email text is logged (test + Docker logs)
+- [x] UI: Settings page (connect / connect again / disconnect, clear errors after Google), "Approve and send" with a confirm step in the draft editor, Email History page (filters, "needs attention", resolve unclear sends)
+- [x] `docs/SETUP_GOOGLE.md`: Google Cloud setup step by step, plus fixes for common errors
+- [x] Live: real Google accepted the client id and redirect URI (consent URL → Google sign-in, no `redirect_uri_mismatch`); forged and logged-out callbacks refused through Docker (temp user deleted)
+- [x] Real send (2026-12-11): Gmail connected, one draft (97 words) sent to your own address in about 2 s; Gmail message and thread id saved, resume attached, application `APP-000002` → `email_sent` with `created` + `email_sent` events; logs held only status and timing
+- Note: the Google Cloud app was first in "Testing" without you as a test user (Google: 403 access_denied); fixed in the Google console. See docs/SETUP_GOOGLE.md
+- Note: sending runs inside the request (about 1 s), not in the Celery queue as first planned; the result is shown straight away. The crash-safety rules above still apply.
+- Note: "It is in my Sent folder" after an unclear send marks the email sent on your word (recorded as a user event), because Gmail gave no message id then. Same idea as a website submission you confirm yourself.
+- Note (PLAN R6): whether Gmail keeps our Message-ID is checked at the real send: open the sent email → "Show original" and compare with the id in the database. Follow-ups (Phase 11) also use `threadId`, so threading works either way.
+- Note: use `http://localhost:5173`, not `127.0.0.1`, when connecting: the login cookie must match the redirect address.

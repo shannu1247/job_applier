@@ -1,7 +1,7 @@
 """Cold email drafts: generate, read, edit (re-checked), regenerate, delete.
 
-Phase 7 only drafts. Sending (Gmail, idempotency, approval) is Phase 8; a draft can
-never leave this app from here. Email text is never logged.
+Sending (Gmail, idempotency, approval) lives in `app/services/sending.py`; nothing in
+this module sends. Email text is never logged.
 """
 
 import uuid
@@ -24,7 +24,7 @@ from app.agents.cold_email import (
 )
 from app.agents.matcher import score_match
 from app.core.errors import InvalidStateError, NotFoundError
-from app.domain.email_rules import check_email, count_words
+from app.domain.email_rules import Check, check_email, count_words
 from app.llm.base import LLMProvider
 from app.models import CandidateProfile, Email, EmailAttachment, Job, Resume, User
 from app.models.enums import EmailKind, EmailStatus, EmailStyle
@@ -131,6 +131,7 @@ def _apply_generated(
         signature=meta.get("signature", sig),
         edited=False,
     )
+    _back_to_draft(email)
     email.style = style
     email.subject = gen.subject[:300]
     email.body = gen.message
@@ -145,11 +146,32 @@ def _owned_email(db: Session, user_id: uuid.UUID, email_id: uuid.UUID) -> Email:
     return e
 
 
+EDITABLE = {EmailStatus.DRAFT, EmailStatus.FAILED}  # a failed send never left: fix and retry
+
+
 def _draft(db: Session, user_id: uuid.UUID, email_id: uuid.UUID) -> Email:
     e = _owned_email(db, user_id, email_id)
-    if e.status != EmailStatus.DRAFT:
-        raise InvalidStateError("Only drafts can be changed")
+    if e.status not in EDITABLE:
+        raise InvalidStateError("Only drafts (or emails that failed to send) can be changed")
     return e
+
+
+def _back_to_draft(email: Email) -> None:
+    """Changing an email that failed to send makes it a draft again."""
+    if email.status == EmailStatus.FAILED:
+        email.status = EmailStatus.DRAFT
+        email.error = None
+
+
+def recheck(db: Session, email: Email) -> list[Check]:
+    """Run the email rules on the current subject and message (used on edit and on send)."""
+    meta = email.generation_meta or {}
+    desc = latest_description(db, email.job_id)
+    allowed_text = "\n".join(
+        [*meta.get("facts", []), meta.get("job_block", ""), desc.raw_text if desc else ""]
+    )
+    skills = set(meta.get("allowed_skills", []))
+    return check_email(email.subject, email.body, allowed_text, skills)
 
 
 def to_out(db: Session, e: Email) -> EmailOut:
@@ -180,6 +202,12 @@ def to_out(db: Session, e: Email) -> EmailOut:
         rounds=meta.get("rounds", 0),
         model=meta.get("model"),
         edited=meta.get("edited", False),
+        error=e.error,
+        application_id=e.application_id,
+        sent_from=meta.get("sent_from"),
+        approved_at=e.approved_at,
+        sent_at=e.sent_at,
+        confirmed_by_user=bool(meta.get("resolved_by_user", {}).get("was_sent")),
         created_at=e.created_at,
         updated_at=e.updated_at,
     )
@@ -261,13 +289,9 @@ def update_draft(db: Session, user_id: uuid.UUID, email_id: uuid.UUID, data: Dra
         email.body = changes["message"].strip()
     if "signature" in changes:
         meta["signature"] = (changes["signature"] or "").strip()
-    desc = latest_description(db, email.job_id)
-    allowed_text = "\n".join(
-        [*meta.get("facts", []), meta.get("job_block", ""), desc.raw_text if desc else ""]
-    )
-    checks = check_email(
-        email.subject, email.body, allowed_text, set(meta.get("allowed_skills", []))
-    )
+    if {"to_email", "subject", "message", "signature"} & set(changes):
+        _back_to_draft(email)
+    checks = recheck(db, email)
     meta["checks"] = [c.model_dump() for c in checks]
     meta["edited"] = meta.get("edited", False) or bool({"subject", "message"} & set(changes))
     email.word_count = count_words(email.body)
@@ -281,10 +305,17 @@ def get_email(db: Session, user_id: uuid.UUID, email_id: uuid.UUID) -> Email:
     return _owned_email(db, user_id, email_id)
 
 
-def list_emails(db: Session, user_id: uuid.UUID, job_id: uuid.UUID | None) -> list[Email]:
+def list_emails(
+    db: Session,
+    user_id: uuid.UUID,
+    job_id: uuid.UUID | None,
+    statuses: list[EmailStatus] | None = None,
+) -> list[Email]:
     stmt = select(Email).where(Email.user_id == user_id)
     if job_id:
         stmt = stmt.where(Email.job_id == job_id)
+    if statuses:
+        stmt = stmt.where(Email.status.in_(statuses))
     return list(db.scalars(stmt.order_by(Email.created_at.desc()).limit(200)))
 
 

@@ -94,7 +94,7 @@ describe("Cold Email page", () => {
     expect(editor.getByText(/73 words \(must be 60–120/)).toBeInTheDocument();
     expect(editor.getByText("Attachment: Ada.pdf (Backend)")).toBeInTheDocument();
     expect(editor.getByText('Project "Billing API": built with FastAPI, PostgreSQL.')).toBeInTheDocument();
-    expect(editor.getByText(/never sent from here/)).toBeInTheDocument();
+    expect(editor.getByText(/Nothing is sent until you approve it/)).toBeInTheDocument();
     // The list shows it too.
     expect(await screen.findByRole("button", { name: /Backend intern: FastAPI and PostgreSQL/ })).toHaveTextContent("checks ok");
   });
@@ -160,5 +160,96 @@ describe("Cold Email page", () => {
     expect(screen.getByLabelText("Send to")).toHaveValue("careers@nimbus.example");
     await user.clear(screen.getByLabelText("Send to"));
     expect(button).toBeDisabled();
+  });
+});
+
+const CONNECTED = {
+  configured: true, connected: true, account_email: "ada@gmail.com", can_send: true,
+  connected_at: "2026-12-11T10:00:00Z", redirect_uri: "http://localhost:8000/x",
+};
+
+describe("Approve and send", () => {
+  beforeEach(() => setCsrfCookie("csrf-1"));
+
+  it("sends only after you confirm, with a fresh idempotency key, and shows the proof", async () => {
+    let list: EmailDraft[] = [];
+    const calls = fakeEmailApi({
+      "GET /integrations/google/status": () => CONNECTED,
+      "GET /emails?job_id=j1": () => list,
+      "POST /emails/drafts": () => {
+        list = [draft()];
+        return reply(201, list[0]);
+      },
+      "POST /emails/drafts/e1/approve-and-send": () => {
+        list = [draft({ status: "sent", sent_from: "ada@gmail.com", sent_at: "2026-12-11T10:05:00Z",
+                        updated_at: "2026-12-11T10:05:00Z" })];
+        return list[0];
+      },
+    });
+    const user = userEvent.setup();
+    const editor = await writeDraft(user);
+    await user.click(await editor.findByRole("button", { name: "Approve and send" }));
+    expect(editor.getByText(/careers@nimbus\.example/, { selector: "strong" })).toBeInTheDocument();
+    expect(editor.getByText("ada@gmail.com", { selector: "strong" })).toBeInTheDocument();
+    expect(editor.getByText("Ada.pdf", { selector: "strong" })).toBeInTheDocument();
+    expect(calls.some((c) => c.path.endsWith("/approve-and-send"))).toBe(false); // not yet
+
+    await user.click(editor.getByRole("button", { name: "Yes, send now" }));
+    const sendCall = calls.find((c) => c.path === "/emails/drafts/e1/approve-and-send")!;
+    expect(sendCall.headers["Idempotency-Key"]).toMatch(/^[a-f0-9]{32}$/);
+    expect(sendCall.headers["X-CSRF-Token"]).toBe("csrf-1");
+    const fresh = within(await screen.findByRole("region", { name: "Draft editor" }));
+    expect(await fresh.findByText(/Sent from ada@gmail\.com/)).toBeInTheDocument();
+    expect(fresh.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
+  });
+
+  it("is blocked by unsaved changes or failed checks, and asks to connect Gmail first", async () => {
+    fakeEmailApi({ "GET /integrations/google/status": () => CONNECTED });
+    const user = userEvent.setup();
+    const editor = await writeDraft(user);
+    await user.type(editor.getByLabelText("Subject"), " now");
+    expect(await editor.findByRole("button", { name: "Approve and send" })).toBeDisabled();
+    expect(editor.getByText("Save your changes first.")).toBeInTheDocument();
+  });
+
+  it("links to Settings when Gmail is not connected", async () => {
+    fakeEmailApi({ "GET /integrations/google/status": () => ({ ...CONNECTED, connected: false, account_email: null }) });
+    const editor = await writeDraft();
+    expect(await editor.findByRole("link", { name: "connect Gmail in Settings" })).toHaveAttribute("href", "/settings");
+    expect(editor.queryByRole("button", { name: "Approve and send" })).not.toBeInTheDocument();
+  });
+
+  it("an unclear send asks you to check your Sent folder", async () => {
+    let current = draft({ status: "needs_check", error: "No answer from Gmail." });
+    const calls = fakeEmailApi({
+      "GET /integrations/google/status": () => CONNECTED,
+      "GET /emails?job_id=j1": () => [current],
+      "POST /emails/e1/resolve": () => {
+        current = draft({ status: "sent", confirmed_by_user: true, sent_at: "2026-12-11T10:05:00Z", updated_at: "2026-12-11T10:06:00Z" });
+        return current;
+      },
+    });
+    const user = userEvent.setup();
+    renderApp("/cold-email?job=j1");
+    await user.click(await screen.findByRole("button", { name: /Backend intern/ }));
+    const check = within(await screen.findByRole("region", { name: "Check needed" }));
+    expect(check.getByText(/No answer from Gmail/)).toBeInTheDocument();
+    await user.click(check.getByRole("button", { name: "It is in my Sent folder" }));
+    expect(calls.find((c) => c.path === "/emails/e1/resolve")?.body).toEqual({ was_sent: true });
+    expect(await screen.findByText(/You confirmed it is in your Sent folder/)).toBeInTheDocument();
+  });
+
+  it("shows why a send failed and lets you fix it", async () => {
+    fakeEmailApi({
+      "GET /integrations/google/status": () => CONNECTED,
+      "GET /emails?job_id=j1": () => [draft({ status: "failed", error: "Gmail refused the email (400: Invalid To header)" })],
+    });
+    const user = userEvent.setup();
+    renderApp("/cold-email?job=j1");
+    await user.click(await screen.findByRole("button", { name: /Backend intern/ }));
+    const editor = within(await screen.findByRole("region", { name: "Draft editor" }));
+    expect(await editor.findByText(/Not sent: Gmail refused the email/)).toBeInTheDocument();
+    expect(editor.getByLabelText("To")).toBeEnabled();
+    expect(await editor.findByRole("button", { name: "Approve and send" })).toBeEnabled();
   });
 });

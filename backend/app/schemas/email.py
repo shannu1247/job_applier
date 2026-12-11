@@ -52,5 +52,33 @@ class EmailOut(BaseModel):
     rounds: int
     model: str | None
     edited: bool
+    # Sending (Phase 8)
+    error: str | None = None
+    application_id: uuid.UUID | None = None
+    sent_from: str | None = None  # the Gmail account it went out from
+    approved_at: datetime | None = None
+    sent_at: datetime | None = None
+    confirmed_by_user: bool = False  # sent status from your check after an unclear send
     created_at: datetime
     updated_at: datetime
+
+
+class ResolveIn(StrictInput):
+    was_sent: bool  # is the email in your Gmail Sent folder?
+
+
+class GoogleStatus(BaseModel):
+    configured: bool  # client id + secret present in .env
+    connected: bool
+    account_email: str | None
+    can_send: bool
+    connected_at: datetime | None
+    redirect_uri: str
+
+
+class ConnectOut(BaseModel):
+    url: str
+
+
+class DisconnectOut(BaseModel):
+    revoked_at_google: bool

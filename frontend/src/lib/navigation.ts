@@ -36,5 +36,5 @@ export const NAV_ITEMS: NavItem[] = [
   { path: "/follow-ups", label: "Follow-up Emails", icon: Reply, description: "Polite follow-ups, sent only after approval.", phase: 11 },
   { path: "/emails", label: "Email History", icon: History, description: "Everything sent from your Gmail by this app.", phase: 8 },
   { path: "/analytics", label: "Analytics", icon: BarChart3, description: "Response and conversion rates over time.", phase: 12 },
-  { path: "/settings", label: "Settings", icon: Settings, description: "Gmail connection, AI model and defaults.", phase: 8 },
+  { path: "/settings", label: "Settings", icon: Settings, description: "Gmail connection.", phase: 8 },
 ];

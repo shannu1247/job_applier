@@ -21,6 +21,17 @@ export function countWords(text: string): number {
 
 export type Check = { key: string; ok: boolean; message: string };
 
+export type EmailStatus = "draft" | "approved" | "sending" | "sent" | "failed" | "needs_check";
+
+export const STATUS_INFO: Record<EmailStatus, { label: string; variant: "default" | "success" | "destructive" | "muted" }> = {
+  draft: { label: "Draft", variant: "muted" },
+  approved: { label: "Approved", variant: "default" },
+  sending: { label: "Sending…", variant: "default" },
+  sent: { label: "Sent", variant: "success" },
+  failed: { label: "Not sent", variant: "destructive" },
+  needs_check: { label: "Check needed", variant: "destructive" },
+};
+
 export type EmailDraft = {
   id: string;
   job_id: string;
@@ -28,7 +39,7 @@ export type EmailDraft = {
   job_title: string;
   kind: "cold" | "followup";
   style: EmailStyle | null;
-  status: "draft" | "approved" | "sending" | "sent" | "failed" | "needs_check";
+  status: EmailStatus;
   to_email: string;
   subject: string;
   message: string;
@@ -40,6 +51,12 @@ export type EmailDraft = {
   rounds: number;
   model: string | null;
   edited: boolean;
+  error?: string | null;
+  application_id?: string | null;
+  sent_from?: string | null;
+  approved_at?: string | null;
+  sent_at?: string | null;
+  confirmed_by_user?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -75,3 +92,20 @@ export const useRegenerateDraft = () =>
   );
 
 export const useDeleteDraft = () => useEmailMutation((id: string) => apiDelete(`/emails/drafts/${id}`));
+
+/** A new key per click: a repeated request (double click, retry) is never sent twice. */
+function newIdempotencyKey(): string {
+  return crypto.randomUUID().replaceAll("-", "");
+}
+
+export const useSendEmail = () =>
+  useEmailMutation((id: string) =>
+    apiPost<EmailDraft>(`/emails/drafts/${id}/approve-and-send`, undefined, {
+      "Idempotency-Key": newIdempotencyKey(),
+    }),
+  );
+
+export const useResolveEmail = () =>
+  useEmailMutation(({ id, wasSent }: { id: string; wasSent: boolean }) =>
+    apiPost<EmailDraft>(`/emails/${id}/resolve`, { was_sent: wasSent }),
+  );
