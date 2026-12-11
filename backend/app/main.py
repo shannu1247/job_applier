@@ -10,6 +10,7 @@ from app.api.v1 import (
     applications,
     auth,
     emails,
+    excel,
     health,
     integrations,
     jobs,
@@ -60,7 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
-    routers = (health, auth, profile, resumes, jobs, applications, emails, integrations)
+    routers = (health, auth, profile, resumes, jobs, applications, emails, integrations, excel)
     for router in (m.router for m in routers):
         app.include_router(router, prefix=settings.api_prefix)
     return app

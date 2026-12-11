@@ -12,7 +12,7 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 | 6. Resume matching engine | ✅ done 2026-12-06 | backend 224 tests (32 matcher tests with hand-checked scores, 8 matching API tests), frontend 44 tests, typecheck, build, ruff, live Docker check |
 | 7. Cold email generation | ✅ done 2026-12-06 | backend 285 tests (rules, pipeline with scripted LLM, drafts API), frontend 49 tests, typecheck, build, ruff, live batch 17/17 posts passed every rule (free daily quota ran out before the last 3), live Docker check |
 | 8. Gmail OAuth and sending | ✅ done 2026-12-11 | backend 343 tests (58 new: Google client with HTTP mocked, MIME, connect/send/fail/timeout/duplicate/idempotency API tests), frontend 60 tests, typecheck, build, ruff, live Docker check, 1 real send to your own address (Gmail id saved, resume attached, application APP-000002 marked email sent) |
-| 10. Excel tracker (moved before 9) | not started | |
+| 10. Excel tracker (moved before 9) | ✅ done 2026-12-11 | backend 368 tests (25 new Excel tests on real Postgres + real .xlsx files), frontend 65 tests, typecheck, build, ruff, migration check, live Docker round trip (download → edit in openpyxl → upload → preview → apply → rebuilt file) |
 | 9. Playwright automation | not started | |
 | 11. Follow-ups | not started | |
 | 12. Analytics | not started | |
@@ -140,3 +140,21 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - Note: "It is in my Sent folder" after an unclear send marks the email sent on your word (recorded as a user event), because Gmail gave no message id then. Same idea as a website submission you confirm yourself.
 - Note (PLAN R6): whether Gmail keeps our Message-ID is checked at the real send: open the sent email → "Show original" and compare with the id in the database. Follow-ups (Phase 11) also use `threadId`, so threading works either way.
 - Note: use `http://localhost:5173`, not `127.0.0.1`, when connecting: the login cookie must match the redirect address.
+
+## Phase 10 details
+- [x] Columns (your choice 2026-12-11: rebuilt from the app's data, since the original spec's list is not in the repo): S.No, Date Applied, Company Name, Job Title, Job Type, Location, Application Method, Job Link, Recruiter Name, Recruiter Email, Resume Used, Match Score, Email Sent, Application Submitted, Status, then **your** columns Outcome, Recruiter Response, Interview Date, Assessment Details, Notes. Change them in `COLUMNS` in `app/domain/excel_book.py`
+- [x] Only applications that really went out (Gmail-accepted email or confirmed submission); S.No and order by date applied; Status = your outcome if set, else progress (same rule as the dashboard)
+- [x] Workbook: frozen header, filter, widths, date format, clickable job links, Outcome dropdown, Interview Date check, a colour per outcome, your columns in green; hidden `App ID` column, hidden `_meta` sheet, very hidden `_snapshot` sheet
+- [x] Always rebuilt in full from the database; written to a temp file then renamed (atomic); a backup only when the content changed, last 20 kept
+- [x] File locked (open in Excel) → run recorded as failed with a plain message, no temp file left, download still works from memory, database untouched
+- [x] Download always rebuilds first, so it is never out of date
+- [x] Upload: .xlsx only, 5 MB, 5000 rows; rows matched by App ID and columns by header name (sorting, filtering, moving columns and adding your own columns are fine)
+- [x] Only your 5 columns are read; edits elsewhere are listed as "not used"; rows without App ID, unknown App IDs (incl. another user's) and duplicate App IDs are reported
+- [x] Values checked: outcome from the list (spelling and case forgiving), real dates (YYYY-MM-DD and common day-first forms), length limits
+- [x] Three-way check with the snapshot: edited only in Excel → change; edited only in the app → app kept (an old file never undoes newer app edits); edited in both → conflict, you choose "your file" or "the app"
+- [x] Preview first, nothing saved until Apply; at Apply, a value changed in the app after the upload is not overwritten; previews expire after 24 h; apply once only; cancel
+- [x] Writes go only through `update_outcome` (event `outcome_changed`, source `excel`); export never writes outcome fields (test)
+- [x] Excel Job Tracker page: download, rebuild, upload, preview tables (changes, conflicts with a choice, not used), apply/cancel, recent activity
+- [x] Migration `76ceed3deec4`: kind, row number, App ID and resolution on `excel_import_changes`
+- Note: the plan's §13 test numbers (1, 3, 5, 6, 7, 8) are from the original spec, which is not in the repo; the tests above cover each rule in PLAN §8 instead.
+- Note: no Celery job after each change (plan step 1): the file is rebuilt on every download, on "Rebuild now" and after each import. Inside Docker the file lives in the app volume, so download is the way to get it anyway.

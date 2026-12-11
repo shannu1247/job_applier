@@ -22,9 +22,9 @@ describe("app shell", () => {
     mockApi({});
     renderApp("/");
     const nav = (await screen.findAllByRole("navigation", { name: "Main" }))[0];
-    await userEvent.click(within(nav).getByRole("link", { name: "Excel Job Tracker" }));
-    expect(screen.getByRole("heading", { name: "Excel Job Tracker" })).toBeInTheDocument();
-    expect(screen.getByText(/Phase 10/)).toBeInTheDocument();
+    await userEvent.click(within(nav).getByRole("link", { name: "Analytics" }));
+    expect(screen.getByRole("heading", { name: "Analytics" })).toBeInTheDocument();
+    expect(screen.getByText(/Phase 12/)).toBeInTheDocument();
   });
 
   it("shows a not-found page for unknown routes", async () => {

@@ -31,8 +31,14 @@ class ExcelImportChange(UUIDPk, Timestamps, Base):
     application_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("applications.id", ondelete="CASCADE")
     )
+    # change: you edited it in Excel | conflict: also changed in the app since the export
+    # ignored: not read (app-owned column, no App ID) | invalid: value cannot be used
+    kind: Mapped[str] = mapped_column(String(20), default="change", nullable=False)
+    row_number: Mapped[int | None] = mapped_column(Integer)
+    app_public_id: Mapped[str | None] = mapped_column(String(50))
     field: Mapped[str] = mapped_column(String(50), nullable=False)
     old_value: Mapped[str | None] = mapped_column(Text)
     new_value: Mapped[str | None] = mapped_column(Text)
     applied: Mapped[bool] = mapped_column(default=False, nullable=False)
+    resolution: Mapped[str | None] = mapped_column(String(10))  # conflicts: "file" or "app"
     reason: Mapped[str | None] = mapped_column(String(300))

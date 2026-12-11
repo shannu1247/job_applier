@@ -8,6 +8,7 @@ import { AnalyzerPage } from "@/pages/AnalyzerPage";
 import { ColdEmailPage } from "@/pages/ColdEmailPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { EmailHistoryPage } from "@/pages/EmailHistoryPage";
+import { ExcelPage } from "@/pages/ExcelPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProfilePage } from "@/pages/ProfilePage";
@@ -22,6 +23,7 @@ const PAGES: Record<string, ReactNode> = {
   "/analyzer": <AnalyzerPage />,
   "/cold-email": <ColdEmailPage />,
   "/emails": <EmailHistoryPage />,
+  "/excel": <ExcelPage />,
   "/settings": <SettingsPage />,
 };
 
