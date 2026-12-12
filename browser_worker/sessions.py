@@ -154,6 +154,8 @@ class SessionManager:
         if kind:
             return await self._blocked(s, kind)
         s.fields = await pg.find_form(s.page)
+        if not [f for f in s.fields if f.type != "file"] and await self._open_embedded(s):
+            s.fields = await pg.find_form(s.page)
         kind = await pg.blocker(s.page)
         if kind:
             return await self._blocked(s, kind)
@@ -170,6 +172,26 @@ class SessionManager:
             else "Filled. Check every field, then approve to submit."
         )  # fmt: skip
         return await self.state(s)
+
+    async def _open_embedded(self, s: Session) -> bool:
+        """A company careers page that embeds a Greenhouse or Lever form in a frame
+        (e.g. `?gh_jid=`): open that form directly. Only known job-site hosts, so the
+        helper never follows a frame to some other address."""
+        for src in await pg.frame_urls(s.page):
+            a = pick_adapter(src)
+            if not a.supported or a.name == "generic":
+                continue
+            if not src.startswith("https://") and not self.settings.allow_local:
+                continue
+            try:
+                await s.page.goto(a.form_url(src), wait_until="domcontentloaded", timeout=30_000)
+            except Exception:  # noqa: BLE001
+                logger.warning("embedded form did not open", extra={"adapter": a.name})
+                return False
+            await pg.settle(s.page)
+            s.adapter = a
+            return True
+        return False
 
     async def _blocked(self, s: Session, kind: str) -> dict:
         s.status = "blocked_login" if kind == "login" else "blocked_captcha"

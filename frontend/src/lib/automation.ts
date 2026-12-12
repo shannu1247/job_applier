@@ -28,6 +28,15 @@ export type FormField = {
   source: FieldSource;
   note: string;
   filled: boolean;
+  /** Open question the AI may suggest an answer for. */
+  ai_writable: boolean;
+};
+
+export type AnswerSuggestion = {
+  field_id: string;
+  answer: string | null;
+  note: string;
+  checks: { key: string; ok: boolean; message: string }[];
 };
 
 export type Run = {
@@ -135,3 +144,10 @@ export const useNotSubmitted = () =>
   useRunMutation((id: string) => apiPost<Run>(`/automation/runs/${id}/not-submitted`));
 
 export const useCancelRun = () => useRunMutation((id: string) => apiPost<Run>(`/automation/runs/${id}/cancel`));
+
+/** An AI-written suggestion for one open question. Not typed into the page. */
+export const useWriteAnswer = () =>
+  useMutation({
+    mutationFn: ({ id, fieldId }: { id: string; fieldId: string }) =>
+      apiPost<AnswerSuggestion>(`/automation/runs/${id}/answer`, { field_id: fieldId }),
+  });

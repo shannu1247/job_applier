@@ -223,3 +223,19 @@ def test_server_needs_the_token_and_safe_urls(tmp_path):
             r = c.post("/sessions", json={"url": url}, headers=h)
             assert r.status_code == 422, url
         assert c.get("/sessions/nope", headers=h).status_code == 404
+
+
+async def test_form_embedded_in_a_careers_page_is_opened(manager, site, monkeypatch):
+    # e.g. company.com/careers/job/?gh_jid=… showing a Greenhouse form in a frame
+    monkeypatch.setattr(sessions_mod, "pick_adapter",
+                        lambda url: GREENHOUSE if "greenhouse" in url else GENERIC)  # fmt: skip
+    st = await manager.start(f"{site}/embedded.html", PROFILE, RESUME)
+    assert st["status"] == "awaiting_approval" and st["adapter"] == "greenhouse"
+    assert st["url"].endswith("/greenhouse.html")
+    assert by_label(st)["First Name"]["value"] == "Ada"
+
+
+async def test_frame_from_an_unknown_site_is_not_followed(manager, site, monkeypatch):
+    monkeypatch.setattr(sessions_mod, "pick_adapter", lambda url: GENERIC)
+    st = await manager.start(f"{site}/embedded.html", PROFILE, None)
+    assert st["status"] == "manual" and st["url"].endswith("/embedded.html")

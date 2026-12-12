@@ -22,9 +22,11 @@ from urllib.parse import urlsplit
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agents import form_answer
 from app.core.errors import ConflictError, InvalidStateError, NotFoundError
 from app.integrations import browser_worker as worker
-from app.models import Application, AutomationRun, CandidateProfile, Job, Resume
+from app.llm.base import LLMProvider
+from app.models import Application, AutomationRun, CandidateProfile, Job, Resume, User
 from app.models.enums import (
     ApplicationMethod,
     AttemptStatus,
@@ -32,6 +34,7 @@ from app.models.enums import (
     SubmissionConfirmation,
 )
 from app.services import applications as apps
+from app.services.emails import facts_for
 from app.services.jobs import get_job
 from app.services.profile import get_or_create_profile
 from app.services.resumes import file_path, storage_root
@@ -345,6 +348,32 @@ def update_fields(
     db.commit()
     db.refresh(run)
     return run
+
+
+def write_answer(
+    db: Session, user: User, llm: LLMProvider, run_id: uuid.UUID, field_id: str
+) -> form_answer.WrittenAnswer:
+    """An AI-written suggestion for one open question. Nothing is typed into the page:
+    you edit it in the review screen and save it yourself."""
+    run = get_run(db, user.id, run_id)
+    _expire(db, run)
+    if run.status != S.AWAITING_APPROVAL:
+        raise InvalidStateError("Answers can be written only while the form waits for approval.")
+    field = next((f for f in run.fields if f.get("id") == field_id), None)
+    if field is None:
+        raise NotFoundError("This field is not on the form.")
+    if not form_answer.writable(field):
+        raise InvalidStateError(
+            "The app does not write this one: it asks for a fact or choice only you know."
+        )
+    app = _application(db, run)
+    if app is None or app.job is None:
+        raise InvalidStateError("This application is not linked to a job.")
+    resume = db.get(Resume, app.resume_id) if app.resume_id else None
+    _, facts = facts_for(db, user, app.job, resume, datetime.now(UTC).date())
+    return form_answer.write_answer(
+        llm, facts, str(field.get("label") or ""), form_answer.word_limit(field)
+    )
 
 
 def approve_and_submit(db: Session, user_id: uuid.UUID, run_id: uuid.UUID) -> AutomationRun:

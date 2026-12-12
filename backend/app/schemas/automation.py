@@ -4,6 +4,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, Field, HttpUrl
 
+from app.agents.form_answer import writable
 from app.models.enums import AutomationStatus
 from app.schemas.common import StrictInput
 
@@ -31,6 +32,24 @@ class FormField(BaseModel):
     source: str = "needs_you"
     note: str = ""
     filled: bool = False
+    ai_writable: bool = False  # the review screen offers "Write with AI"
+
+
+class AnswerIn(StrictInput):
+    field_id: str = Field(max_length=40)
+
+
+class AnswerCheck(BaseModel):
+    key: str
+    ok: bool
+    message: str
+
+
+class AnswerOut(BaseModel):
+    field_id: str
+    answer: str | None
+    note: str
+    checks: list[AnswerCheck]
 
 
 class RunOut(BaseModel):
@@ -79,7 +98,9 @@ def run_out(run: Any, app: Any | None) -> RunOut:
         error=run.error,
         evidence=run.evidence,
         page_title=run.page_title,
-        fields=[FormField.model_validate(f) for f in run.fields or []],
+        fields=[
+            FormField.model_validate({**f, "ai_writable": writable(f)}) for f in run.fields or []
+        ],
         has_screenshot=bool(run.screenshots),
         screenshot_count=len(run.screenshots or []),
         submitted=bool(app.submitted) if app is not None else False,

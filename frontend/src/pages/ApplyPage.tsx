@@ -1,13 +1,14 @@
-import { CheckCircle2, ExternalLink, Play, RefreshCw, Send, X } from "lucide-react";
+import { CheckCircle2, ExternalLink, Play, RefreshCw, Send, Sparkles, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, FormField, Input, Select } from "@/components/ui/form";
+import { Alert, FormField, Input, Select, Textarea } from "@/components/ui/form";
 import { errorMessage } from "@/lib/api";
 import {
+  type AnswerSuggestion,
   type FormField as Field,
   NEEDS_YOUR_CHECK,
   RUN_STATUS,
@@ -23,6 +24,7 @@ import {
   useRuns,
   useStartRun,
   useUpdateFields,
+  useWriteAnswer,
 } from "@/lib/automation";
 import { useJobs } from "@/lib/jobs";
 import { useResumes } from "@/lib/resumes";
@@ -142,7 +144,43 @@ function FieldInput({ f, value, onChange, disabled }: {
         ))}
       </Select>
     );
+  if (f.type === "textarea" || f.ai_writable)
+    return (
+      <Textarea id={id} aria-label={f.label} rows={f.type === "textarea" ? 5 : 3} value={value} disabled={disabled}
+        onChange={(e) => onChange(e.target.value)} />
+    );
   return <Input id={id} aria-label={f.label} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} />;
+}
+
+function WriteWithAI({ run, f, onAnswer }: { run: Run; f: Field; onAnswer: (text: string) => void }) {
+  const write = useWriteAnswer();
+  const [result, setResult] = useState<AnswerSuggestion | null>(null);
+  function go() {
+    write.mutate(
+      { id: run.id, fieldId: f.id },
+      {
+        onSuccess: (r) => {
+          setResult(r);
+          if (r.answer) onAnswer(r.answer);
+        },
+      },
+    );
+  }
+  const failed = result?.checks.filter((c) => !c.ok) ?? [];
+  return (
+    <div className="mt-2 flex flex-col gap-1">
+      <Button type="button" variant="outline" size="sm" className="self-start" disabled={write.isPending} onClick={go}
+        aria-label={`Write ${f.label} with AI`}>
+        <Sparkles /> {write.isPending ? "Writing…" : result?.answer ? "Write again" : "Write with AI"}
+      </Button>
+      {write.error && <p className="text-xs text-destructive">{errorMessage(write.error)}</p>}
+      {result && (
+        <p className={cn("text-xs", failed.length || !result.answer ? "text-destructive" : "text-muted-foreground")}>
+          {result.note}
+        </p>
+      )}
+    </div>
+  );
 }
 
 function Review({ run }: { run: Run }) {
@@ -191,6 +229,9 @@ function Review({ run }: { run: Run }) {
                     {SOURCE_INFO[f.source] ?? f.source}
                   </Badge>
                   {f.note && <p className="mt-1 text-xs text-muted-foreground">{f.note}</p>}
+                  {editable && f.ai_writable && (
+                    <WriteWithAI run={run} f={f} onAnswer={(text) => setEdits((e) => ({ ...e, [f.id]: text }))} />
+                  )}
                 </td>
               </tr>
             ))}

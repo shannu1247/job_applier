@@ -184,6 +184,26 @@ async def find_form(page: Page) -> list[Field]:
     return fields
 
 
+FRAMES_JS = r"""
+() => Array.from(document.querySelectorAll('iframe')).map((f) => f.src).filter(Boolean)
+"""
+
+
+async def frame_urls(page: Page) -> list[str]:
+    """Addresses of frames inside the page (a careers site often embeds the real form)."""
+    urls: list[str] = []
+    try:
+        urls += await page.evaluate(FRAMES_JS)  # includes lazy frames not loaded yet
+    except Exception:  # noqa: BLE001, S110 (page navigating)
+        pass
+    urls += [f.url for f in page.frames if f is not page.main_frame]
+    seen: list[str] = []
+    for u in urls:
+        if u.startswith(("http://", "https://")) and u not in seen:
+            seen.append(u)
+    return seen
+
+
 async def settle(page: Page, ms: int = 5000) -> None:
     try:
         await page.wait_for_load_state("networkidle", timeout=ms)

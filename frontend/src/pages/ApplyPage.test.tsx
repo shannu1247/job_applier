@@ -17,7 +17,7 @@ const HELPER_UP: HelperStatus = { configured: true, reachable: true, headless: f
 function field(over: Partial<FormField>): FormField {
   return {
     id: "f1", type: "text", label: "First name", required: true, options: [], value: "Ada",
-    profile_key: "first_name", source: "profile", note: "", filled: true, ...over,
+    profile_key: "first_name", source: "profile", note: "", filled: true, ai_writable: false, ...over,
   };
 }
 
@@ -61,6 +61,39 @@ describe("Job Application Automation page", () => {
     renderApp("/apply");
     expect(await screen.findByText("The browser helper is not running.")).toBeInTheDocument();
     expect(screen.getByText(/python -m browser_worker/)).toBeInTheDocument();
+  });
+
+  it("writes an open question with AI as a suggestion you save yourself", async () => {
+    const notes = field({ id: "f3", type: "textarea", label: "Message / additional notes", value: "", required: false,
+      source: "needs_you", filled: false, note: "Question for you.", ai_writable: true });
+    let current = run({ fields: [field({}), notes] });
+    const calls = mockApi({
+      ...BASE,
+      "POST /automation/runs": () => reply(201, current),
+      "GET /automation/runs/r1": () => current,
+      "POST /automation/runs/r1/answer": {
+        field_id: "f3", answer: "I am a B.Tech student.", note: "Written by AI from your profile, resume and the job post. Read it.",
+        checks: [{ key: "facts", ok: true, message: "ok" }],
+      },
+      "PATCH /automation/runs/r1/fields": (req) => {
+        const values = (req.body as { values: Record<string, string> }).values;
+        current = run({ fields: [field({}), { ...notes, value: values.f3, source: "you", filled: true }] });
+        return current;
+      },
+    });
+    const user = userEvent.setup();
+    const review = await startRun(user);
+    expect(review.getAllByRole("button", { name: /with AI/ })).toHaveLength(1); // not for "First name"
+
+    await user.click(review.getByRole("button", { name: "Write Message / additional notes with AI" }));
+    expect(await review.findByDisplayValue("I am a B.Tech student.")).toBeInTheDocument();
+    expect(review.getByText(/Written by AI/)).toBeInTheDocument();
+    expect(calls.find((c) => c.path.endsWith("/answer"))?.body).toEqual({ field_id: "f3" });
+    expect(calls.some((c) => c.method === "PATCH")).toBe(false); // only a suggestion so far
+
+    await user.click(review.getByRole("button", { name: "Save my changes to the page" }));
+    expect(await screen.findByText("Typed by you")).toBeInTheDocument();
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ values: { f3: "I am a B.Tech student." } });
   });
 
   it("fills, lets you fix fields, and submits only after you approve", async () => {

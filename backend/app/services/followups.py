@@ -263,7 +263,11 @@ def draft(db: Session, user: User, fid: uuid.UUID, now: datetime | None = None) 
         generation_meta={
             "signature": meta.get("signature", ""),
             # The follow-up may repeat what the first email said, nothing new.
-            "facts": [*meta.get("facts", []), f"First email: {original.body}"],
+            "facts": [
+                *meta.get("facts", []),
+                f"First email: {original.body}",
+                f"First email sent on: {_day(original.sent_at)}",
+            ],
             "job_block": meta.get("job_block", ""),
             "allowed_skills": meta.get("allowed_skills", []),
             "followup_id": str(f.id),

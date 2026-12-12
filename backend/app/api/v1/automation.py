@@ -1,16 +1,28 @@
 """Website applications through the browser helper. Submit happens only on approve."""
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import FileResponse
 
-from app.api.deps import CurrentUser, DbDep, LimitSend
+from app.api.deps import CurrentUser, DbDep, LimitLLM, LimitSend
+from app.llm.base import LLMProvider, get_llm
 from app.models import Application
-from app.schemas.automation import FieldsIn, HelperStatus, RunOut, StartRunIn, run_out
+from app.schemas.automation import (
+    AnswerCheck,
+    AnswerIn,
+    AnswerOut,
+    FieldsIn,
+    HelperStatus,
+    RunOut,
+    StartRunIn,
+    run_out,
+)
 from app.services import automation as svc
 
 router = APIRouter(prefix="/automation", tags=["automation"])
+LLMDep = Annotated[LLMProvider, Depends(get_llm)]
 
 
 def _out(db: DbDep, run) -> RunOut:  # noqa: ANN001
@@ -53,6 +65,20 @@ def screenshot(run_id: uuid.UUID, user: CurrentUser, db: DbDep) -> FileResponse:
 def fields(run_id: uuid.UUID, body: FieldsIn, user: CurrentUser, db: DbDep) -> RunOut:
     """Your changes from the review screen; they are typed into the page."""
     return _out(db, svc.update_fields(db, user.id, run_id, body.values))
+
+
+@router.post("/runs/{run_id}/answer", response_model=AnswerOut, dependencies=[LimitLLM])
+def answer(
+    run_id: uuid.UUID, body: AnswerIn, user: CurrentUser, db: DbDep, llm: LLMDep
+) -> AnswerOut:
+    """An AI-written suggestion for one open question. Not typed into the page."""
+    w = svc.write_answer(db, user, llm, run_id, body.field_id)
+    return AnswerOut(
+        field_id=body.field_id,
+        answer=w.answer,
+        note=w.note,
+        checks=[AnswerCheck(key=c.key, ok=c.ok, message=c.message) for c in w.checks],
+    )
 
 
 @router.post("/runs/{run_id}/approve-submit", response_model=RunOut, dependencies=[LimitSend])

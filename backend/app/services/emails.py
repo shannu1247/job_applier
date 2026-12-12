@@ -91,7 +91,7 @@ def _brief(db: Session, job: Job) -> JobBrief:
     )
 
 
-def _facts(
+def facts_for(
     db: Session, user: User, job: Job, resume: Resume | None, today: date
 ) -> tuple[Person, AllowedFacts]:
     profile = get_or_create_profile(db, user.id)
@@ -232,7 +232,7 @@ def create_draft(
     today = today or date.today()
     job = get_job(db, user.id, data.job_id)
     resume = _pick_resume(db, user.id, data.resume_id)
-    person, facts = _facts(db, user, job, resume, today)
+    person, facts = facts_for(db, user, job, resume, today)
     gen = generate_email(llm, facts, str(data.style), person.full_name)
 
     email = Email(
@@ -279,7 +279,7 @@ def regenerate(
     job = get_job(db, user.id, email.job_id)
     att = db.scalar(select(EmailAttachment).where(EmailAttachment.email_id == email.id))
     resume = db.get(Resume, att.resume_id) if att and att.resume_id else None
-    person, facts = _facts(db, user, job, resume, today)
+    person, facts = facts_for(db, user, job, resume, today)
     new_style = style or email.style or EmailStyle.NATURAL
     gen = generate_email(llm, facts, str(new_style), person.full_name)
     _apply_generated(email, gen, facts, new_style, signature(person))
