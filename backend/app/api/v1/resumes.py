@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, Form, UploadFile, status
 from fastapi.responses import FileResponse
 
-from app.api.deps import CurrentUser, DbDep
+from app.api.deps import CurrentUser, DbDep, LimitUpload
 from app.schemas.resume import (
     ApplyResult,
     ApplyToProfile,
@@ -18,7 +18,9 @@ from app.services import resumes as svc
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
 
-@router.post("", response_model=ResumeDetail, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "", response_model=ResumeDetail, status_code=status.HTTP_201_CREATED, dependencies=[LimitUpload]
+)
 async def upload(
     user: CurrentUser,
     db: DbDep,

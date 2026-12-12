@@ -39,9 +39,11 @@ class FakeGmail:
     def __init__(self):
         self.mode = "ok"
         self.calls: list[tuple[str, bytes]] = []
+        self.threads: list[str | None] = []
 
-    def __call__(self, token: str, mime: bytes):
+    def __call__(self, token: str, mime: bytes, thread_id: str | None = None):
         self.calls.append((token, mime))
+        self.threads.append(thread_id)
         if self.mode == "refused":
             raise SendError("Gmail refused the email (400: Invalid To header)", unknown=False,
                             status=400)  # fmt: skip

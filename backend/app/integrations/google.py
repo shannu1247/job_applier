@@ -227,7 +227,7 @@ def _gmail_error(r: httpx.Response) -> str:
     return f"Gmail refused the email ({r.status_code}{': ' + msg[:200] if msg else ''})"
 
 
-def send_raw(access_token: str, mime_bytes: bytes) -> tuple[str, str]:
+def send_raw(access_token: str, mime_bytes: bytes, thread_id: str | None = None) -> tuple[str, str]:
     """Send one RFC 2822 message. Returns (gmail message id, thread id).
 
     Raises SendError(unknown=False) when the email certainly did not go out, and
@@ -239,7 +239,7 @@ def send_raw(access_token: str, mime_bytes: bytes) -> tuple[str, str]:
         with httpx.Client(timeout=SEND_TIMEOUT) as c:
             r = c.post(
                 SEND_URL,
-                json={"raw": raw},
+                json={"raw": raw, **({"threadId": thread_id} if thread_id else {})},
                 headers={"Authorization": f"Bearer {access_token}"},
             )
     except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:

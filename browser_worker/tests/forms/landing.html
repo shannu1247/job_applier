@@ -1,0 +1,11 @@
+<!doctype html><html><meta charset="utf-8"><head><title>Careers - Quietco</title></head><body>
+<h1>Data Intern</h1><p>We are hiring a data intern.</p>
+<button id="apply-btn" onclick="document.getElementById('f').style.display='block'; this.style.display='none'">Apply now</button>
+<form id="f" style="display:none" onsubmit="event.preventDefault(); document.body.innerHTML = '<h2>Thank you for your application!</h2>';">
+  <label>Your name <input name="applicant" autocomplete="name"></label>
+  <label>E-mail address <input name="mail" type="email"></label>
+  <label>Mobile number <input name="mob"></label>
+  <label>Current city <input name="town"></label>
+  <label>Upload CV <input type="file" name="cvfile"></label>
+  <button type="submit">Send</button>
+</form></body></html>

@@ -1,36 +1,83 @@
 # Job Applier
 
-A personal AI job-hunting assistant: analyze jobs, write short cold emails, send from your Gmail, fill application forms for your review, and keep `Job_Application_Tracker.xlsx` up to date. Nothing is sent or submitted without your approval.
+A personal AI job-hunting assistant: analyze jobs, write short cold emails, send them from your Gmail, fill application forms for your review, follow up politely, and keep `Job_Application_Tracker.xlsx` up to date. **Nothing is sent or submitted without your approval.**
 
 - Design and decisions: [docs/PLAN.md](docs/PLAN.md)
-- Progress: [docs/CHECKLIST.md](docs/CHECKLIST.md)
+- Progress and how each phase was tested: [docs/CHECKLIST.md](docs/CHECKLIST.md)
+- Gmail setup: [docs/SETUP_GOOGLE.md](docs/SETUP_GOOGLE.md)
+
+## What it does
+
+| Page | What you do there |
+|---|---|
+| Dashboard / Analytics | Applied, response and interview rates, applications per week, what needs you |
+| My Profile, Resume Management | Your facts (the only source for emails and forms), resumes (PDF) |
+| Job Analyzer | Paste a job post (or its link): requirements, match score per resume |
+| Cold Email Generator | A short, formal email from your real facts; edit, then approve and send through Gmail |
+| Job Application Automation | The browser helper opens the application page, fills what it knows, you review every field and approve; submit is pressed once |
+| Application Tracker | Every application, its status, and your outcome (reply, interview, rejection…) |
+| Excel Job Tracker | Download the workbook, edit your outcome columns in Excel, upload, preview, apply |
+| Follow-up Emails | Plan a polite follow-up in the same Gmail conversation, review, send |
+| Email History, Settings | Everything sent; connect or disconnect Gmail |
+
+LinkedIn is analyze-only (paste the text) and is never filled automatically. CAPTCHAs and logins are never bypassed: you finish those in the browser window.
 
 ## Setup (Windows)
 
-Everything installs **inside the project**: Python packages in `.venv`, Node packages in `frontend/node_modules`. Postgres and Redis run in Docker. Nothing is installed globally.
+Everything installs **inside the project**: Python packages in `.venv`, Node packages in `frontend/node_modules`, the Playwright browser inside `.venv`. Postgres and Redis run in Docker. Nothing is installed globally.
 
 ```powershell
 # 1. Python venv (once)
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+$env:PLAYWRIGHT_BROWSERS_PATH="0"; .venv\Scripts\python.exe -m playwright install chromium
 
-# 2. Settings (once): copy and fill in as phases need them
+# 2. Settings (once): copy, then fill in. .env.example explains every value and
+#    how to generate the secrets (JWT_SECRET, TOKEN_ENCRYPTION_KEY, BROWSER_WORKER_TOKEN).
 copy .env.example .env
 
 # 3. Frontend packages (once)
 cd frontend; npm install; cd ..
 
-# 4. Start Postgres, Redis, API and worker
+# 4. Start Postgres, Redis, the API and the worker (migrations run automatically)
 docker compose up -d --build
 
 # 5. Create your login (asks for a password, min 10 characters)
 cd backend; ..\.venv\Scripts\python.exe -m app.cli create-user --email you@example.com; cd ..
 
-# 6. Start the UI  -> http://localhost:5173
+# 6. Start the UI  -> http://localhost:5173  (use localhost, not 127.0.0.1)
 cd frontend; npm run dev
 ```
 
 API docs: http://localhost:8000/docs · Health: http://localhost:8000/api/v1/health/ready
+
+### Gmail (sending)
+
+Follow [docs/SETUP_GOOGLE.md](docs/SETUP_GOOGLE.md) once, put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, restart the API (`docker compose up -d api`), then **Settings → Connect Gmail**. The app asks only for permission to send (it cannot read your mailbox).
+
+### Browser helper (filling application forms)
+
+The helper runs on your computer, not in Docker, so you can see the browser window and finish CAPTCHAs or logins yourself.
+
+```powershell
+# BROWSER_WORKER_TOKEN must be in .env (32+ characters, same value the API uses)
+$env:PLAYWRIGHT_BROWSERS_PATH="0"; .venv\Scripts\python.exe -m browser_worker
+```
+
+Keep that window open while you use **Job Application Automation**. The page says whether the helper is reachable. The API in Docker finds it at `http://host.docker.internal:8765`.
+
+A safe first try: pick a saved job with a Greenhouse or Lever link, press **Open and fill**, look at every field in the app and in the browser window, then press **Cancel** (nothing is submitted).
+
+## Safety rules the code enforces
+
+- Emails go out only after **Approve and send**; each click has an idempotency key, so a double click or retry never sends twice. An unclear Gmail answer becomes "check needed", never retried by itself.
+- Website forms are submitted only after **Approve and submit**, once. "Submitted" needs the site's confirmation or yours.
+- Follow-ups stop once you record a reply or outcome; at most 2 per email.
+- Your outcome columns (Excel and the tracker) are written only by you.
+- Secrets live only in `.env`; Gmail tokens are stored encrypted; logs never contain tokens, email text, addresses or phone numbers.
+- Rate limits (Redis): login 10 tries per 15 min per email (30 per IP), AI requests 60/hour, sends and submissions 30/hour, uploads 30/hour.
+- Login cookie is httpOnly + SameSite=Lax with a CSRF token on every change; every query is scoped to your user; security headers on every API response; production refuses to start with a weak `JWT_SECRET`, `CORS_ORIGINS=*` or rate limits off.
+- Containers: ports bound to 127.0.0.1 only, API and worker run as a non-root user with no Linux capabilities and `no-new-privileges`.
 
 ## Tests
 
@@ -38,6 +85,7 @@ API docs: http://localhost:8000/docs · Health: http://localhost:8000/api/v1/hea
 .venv\Scripts\python.exe -m pytest backend                   # needs Postgres (docker compose up -d postgres); uses a separate jobapplier_test DB
 .venv\Scripts\python.exe -m pytest backend -m integration    # needs `docker compose up -d`
 .venv\Scripts\python.exe -m pytest backend/tests/live -m live  # 2 real LLM calls (needs GROQ_API_KEY)
+$env:PLAYWRIGHT_BROWSERS_PATH="0"; .venv\Scripts\python.exe -m pytest -c browser_worker/pytest.ini --rootdir .   # browser helper, real Chromium on local HTML forms
 cd backend; ..\.venv\Scripts\python.exe -m tests.fixtures.record_jds  # re-record sample LLM answers after a prompt change
 cd frontend; npm test; npm run typecheck; npm run build
 ```

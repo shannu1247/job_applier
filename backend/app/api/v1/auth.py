@@ -1,7 +1,8 @@
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import func, select
 
 from app.api.deps import CurrentUser, DbDep
+from app.core import rate_limit
 from app.core.config import get_settings
 from app.core.security import (
     CSRF_COOKIE,
@@ -32,7 +33,11 @@ def _set_session_cookies(response: Response, token: str, csrf: str) -> None:
 
 
 @router.post("/login", response_model=LoginResponse)
-def login(body: LoginRequest, response: Response, db: DbDep) -> LoginResponse:
+def login(body: LoginRequest, request: Request, response: Response, db: DbDep) -> LoginResponse:
+    ip = request.client.host if request.client else "unknown"
+    rate_limit.hit(f"login:ip:{ip}", rate_limit.LOGIN_PER_IP, "login attempts")
+    rate_limit.hit(f"login:email:{rate_limit.hashed(body.email)}", rate_limit.LOGIN_PER_EMAIL,
+                   "login attempts")  # fmt: skip
     user = db.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
     ok = verify_password(body.password, user.password_hash if user else None)
     if not ok or user is None or not user.is_active:

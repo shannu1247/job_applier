@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Response, UploadFile, status
 
-from app.api.deps import CurrentUser, DbDep
+from app.api.deps import CurrentUser, DbDep, LimitUpload
 from app.domain import excel_book as xb
 from app.schemas.excel import ApplyIn, ExcelStatus, ImportOut, SyncRunOut
 from app.services import excel as svc
@@ -40,7 +40,12 @@ def rebuild(user: CurrentUser, db: DbDep) -> object:
     return run
 
 
-@router.post("/upload", response_model=ImportOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/upload",
+    response_model=ImportOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[LimitUpload],
+)
 async def upload(user: CurrentUser, db: DbDep, file: Annotated[UploadFile, File()]) -> dict:
     """Read your edited workbook and show what would change. Nothing is saved yet."""
     data = await file.read(xb.MAX_UPLOAD_BYTES + 1)

@@ -133,16 +133,20 @@ export function DraftEditor({ draft, onDeleted }: { draft: EmailDraft; onDeleted
               <Save />
               {update.isPending ? "Saving…" : "Save changes"}
             </Button>
-            <Select aria-label="Style for a new version" value={style} className="w-36"
-              onChange={(e) => setStyle(e.target.value as EmailStyle)}>
-              {Object.entries(STYLE_INFO).map(([v, s]) => (
-                <option key={v} value={v}>{s.label}</option>
-              ))}
-            </Select>
-            <Button variant="outline" disabled={busy} onClick={() => regenerate.mutate({ id: draft.id, style })}>
-              <RefreshCw />
-              {regenerate.isPending ? "Writing…" : "Write again"}
-            </Button>
+            {draft.kind === "cold" && (
+              <>
+                <Select aria-label="Style for a new version" value={style} className="w-36"
+                  onChange={(e) => setStyle(e.target.value as EmailStyle)}>
+                  {Object.entries(STYLE_INFO).map(([v, s]) => (
+                    <option key={v} value={v}>{s.label}</option>
+                  ))}
+                </Select>
+                <Button variant="outline" disabled={busy} onClick={() => regenerate.mutate({ id: draft.id, style })}>
+                  <RefreshCw />
+                  {regenerate.isPending ? "Writing…" : "Write again"}
+                </Button>
+              </>
+            )}
             {confirmDelete ? (
               <>
                 <Button variant="destructive" disabled={busy} onClick={() => remove.mutate(draft.id, { onSuccess: onDeleted })}>
@@ -155,7 +159,7 @@ export function DraftEditor({ draft, onDeleted }: { draft: EmailDraft; onDeleted
             )}
             <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
               {draft.edited && <Badge variant="muted">Edited by you</Badge>}
-              {draft.model && `Written by ${draft.model} in ${draft.rounds} round${draft.rounds === 1 ? "" : "s"}`}
+              {draft.model === "template" ? "From the follow-up template" : draft.model && `Written by ${draft.model} in ${draft.rounds} round${draft.rounds === 1 ? "" : "s"}`}
             </span>
           </div>
         )}

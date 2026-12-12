@@ -20,6 +20,9 @@ from app.domain.skills import IMPLIES, RELATED, SKILL_ALIASES, canonical_skill
 MIN_WORDS = 60
 MAX_WORDS = 120
 MAX_SUBJECT_WORDS = 9
+# Follow-ups are shorter: a polite reminder, no new claims.
+FOLLOWUP_MIN_WORDS = 25
+FOLLOWUP_MAX_WORDS = 100
 
 BANNED_PHRASES: list[str] = [
     "I hope this email finds you well",
@@ -36,8 +39,7 @@ BANNED_PHRASES: list[str] = [
     "perfect fit",
     "ideal candidate",
     "great fit for your team",
-    "thank you for your time and consideration",
-    "thank you for considering my application",
+    # A thank-you line is allowed: your email format ends with one (2026-12-11).
     "please find attached",
     "looking forward to hearing from you",
     "I would love the opportunity",
@@ -229,7 +231,14 @@ def unsupported_terms(text: str, allowed_text: str, allowed_skills: set[str]) ->
 
 
 def check_email(
-    subject: str, message: str, allowed_text: str, allowed_skills: set[str]
+    subject: str,
+    message: str,
+    allowed_text: str,
+    allowed_skills: set[str],
+    *,
+    min_words: int = MIN_WORDS,
+    max_words: int = MAX_WORDS,
+    max_subject_words: int = MAX_SUBJECT_WORDS,
 ) -> list[Check]:
     words = count_words(message)
     subject_words = count_words(subject)
@@ -237,11 +246,11 @@ def check_email(
     holes = find_placeholders(f"{subject}\n{message}")
     unknown = unsupported_terms(f"{subject}\n{message}", allowed_text, allowed_skills)
     return [
-        Check(key="length", ok=MIN_WORDS <= words <= MAX_WORDS,
-              message=f"{words} words (must be {MIN_WORDS}–{MAX_WORDS}; greeting + message + "
+        Check(key="length", ok=min_words <= words <= max_words,
+              message=f"{words} words (must be {min_words}–{max_words}; greeting + message + "
                       "sign-off, signature not counted)"),
-        Check(key="subject", ok=1 <= subject_words <= MAX_SUBJECT_WORDS,
-              message=f"Subject has {subject_words} words (max {MAX_SUBJECT_WORDS})"),
+        Check(key="subject", ok=1 <= subject_words <= max_subject_words,
+              message=f"Subject has {subject_words} words (max {max_subject_words})"),
         Check(key="banned", ok=not banned,
               message="No banned phrases" if not banned
               else "Banned phrase: " + "; ".join(f'"{b}"' for b in banned)),

@@ -14,7 +14,7 @@ D = "/api/v1/emails/drafts"
 BODY = (
     "I'm Ada, a B.Tech Computer Science student, writing about the Backend Intern role at "
     "Nimbus Labs.\n\nI have built APIs with Python and FastAPI, and I keep application data "
-    "in PostgreSQL. That matches the backend work in your post. Could we have a "
+    "in PostgreSQL. That matches the backend work in your post.\n\nCould we have a "
     "short call this week, or could you pass my resume to the team? It is attached to this email "
     "for your review."
 )
@@ -71,8 +71,7 @@ def test_create_draft_with_checks_facts_and_signature(client, me, llm, db, user)
     assert d["word_count"] == 70
     assert all(c["ok"] for c in d["checks"]), d["checks"]
     assert (
-        d["signature"]
-        == "Ada Lovelace\n+91 98765 43210\nalice@example.com\nhttps://github.com/adalove"
+        d["signature"] == "Ada Lovelace\nPhone: +91 98765 43210\nGitHub: https://github.com/adalove"
     )
     assert d["facts"][0] == "Name: Ada Lovelace"
     assert d["resume"] == {"id": str(resume.id), "label": "Backend", "filename": "Backend.pdf"}
@@ -193,4 +192,4 @@ def test_education_comes_from_resume_when_profile_has_none(client, llm, db, user
     client.put("/api/v1/profile", json={"full_name": "Ada Lovelace"})
     add_resume(db, user, "Main", ["Python"], default=True)  # resume says B.Tech, Computer Science
     d = draft(client, analyzed_job(client)["id"])
-    assert "Education: B.Tech in Computer Science" in d["facts"]
+    assert "Studies (paragraph 1): B.Tech in Computer Science" in d["facts"]

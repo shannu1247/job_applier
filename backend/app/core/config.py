@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     google_client_secret: SecretStr | None = None
     google_redirect_uri: str = "http://localhost:8000/api/v1/integrations/google/callback"
     frontend_url: str = "http://localhost:5173"
+    # Browser helper (Phase 9). It runs on your computer, outside Docker, so the
+    # browser window is visible. From inside Docker use http://host.docker.internal:8765.
+    browser_worker_url: str = "http://127.0.0.1:8765"
+    browser_worker_token: SecretStr | None = None
+    # Phase 13: per-user limits on login, AI calls, sends and uploads (Redis).
+    rate_limit_enabled: bool = True
 
     @field_validator("log_level")
     @classmethod

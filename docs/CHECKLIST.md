@@ -13,10 +13,10 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 | 7. Cold email generation | ✅ done 2026-12-06 | backend 285 tests (rules, pipeline with scripted LLM, drafts API), frontend 49 tests, typecheck, build, ruff, live batch 17/17 posts passed every rule (free daily quota ran out before the last 3), live Docker check |
 | 8. Gmail OAuth and sending | ✅ done 2026-12-11 | backend 343 tests (58 new: Google client with HTTP mocked, MIME, connect/send/fail/timeout/duplicate/idempotency API tests), frontend 60 tests, typecheck, build, ruff, live Docker check, 1 real send to your own address (Gmail id saved, resume attached, application APP-000002 marked email sent) |
 | 10. Excel tracker (moved before 9) | ✅ done 2026-12-11 | backend 368 tests (25 new Excel tests on real Postgres + real .xlsx files), frontend 65 tests, typecheck, build, ruff, migration check, live Docker round trip (download → edit in openpyxl → upload → preview → apply → rebuilt file) |
-| 9. Playwright automation | not started | |
-| 11. Follow-ups | not started | |
-| 12. Analytics | not started | |
-| 13. Security, Docker, deployment | not started | |
+| 9. Playwright automation | ✅ built 2026-12-12, waiting for your live dry run | helper 61 tests (local HTML forms in a real browser), backend 20 new automation tests (helper mocked), frontend 5 new, typecheck, ruff, migration, Docker → helper reachability check live |
+| 11. Follow-ups | ✅ done 2026-12-12 (real threaded send left for you) | backend 406 tests (8 new follow-up tests, Gmail mocked), frontend 3 new, typecheck, ruff |
+| 12. Analytics (+ Application Tracker page) | ✅ done 2026-12-12 | backend 5 new tests on known numbers, frontend 8 new, typecheck, ruff, screenshot check of the charts |
+| 13. Security, Docker, deployment | ✅ done 2026-12-12 | rate-limit, header and production-check tests; full run of all suites; hardened containers rebuilt and checked live |
 
 ## Phase 1 details
 - [x] Own git repo in `Job_Applier` (`main` branch), `.gitignore`, `.gitattributes` (LF line endings)
@@ -141,6 +141,23 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - Note (PLAN R6): whether Gmail keeps our Message-ID is checked at the real send: open the sent email → "Show original" and compare with the id in the database. Follow-ups (Phase 11) also use `threadId`, so threading works either way.
 - Note: use `http://localhost:5173`, not `127.0.0.1`, when connecting: the login cookie must match the redirect address.
 
+## Phase 9 details
+- [x] Browser helper `browser_worker/` (separate small FastAPI app on your computer, 127.0.0.1:8765): run `.venv\Scripts\python.exe -m browser_worker`. Every call needs `BROWSER_WORKER_TOKEN` (32+ chars, same value for app and helper). Keeps no data: profile values and the resume arrive per session, its temp folder is deleted at the end; field values are never logged
+- [x] Playwright persistent Chromium profile (`browser_profiles/default`), window visible by default so you can watch and finish CAPTCHAs/logins yourself; one application open at a time; a session ends after 20 minutes
+- [x] Adapters: Greenhouse, Lever (adds `/apply`), generic (any page with a form; presses one obvious "Apply" button if the form is hidden). LinkedIn and Workday are never filled: the run is marked "apply yourself" (Workday = Phase 9c, deferred)
+- [x] Field mapper (rules, no LLM): name, email, phone, links, location, college, degree, discipline, graduation year, current company/title from your profile; resume upload; anything sensitive (gender, race, disability, veteran), work authorisation, salary/dates, cover letters and free-text questions are left for you and marked "Needs you"
+- [x] CAPTCHA, login wall and bot checks → stop and hand over to you (never bypassed); URLs must be http(s) and public (no localhost/private IPs)
+- [x] Submit only after your approval, pressed once (helper refuses a second press; the app locks the run row and moves it to `submitting` before calling the helper); required fields must be filled first
+- [x] Result is honest: a confirmation signal on the page → submitted (`site_signal`, with the text as evidence); no clear signal → "check needed"; form errors → "not submitted" with the site's messages; helper timeout during submit or a run stuck in `submitting` for 5 minutes → "check needed" (attempt `needs_check`), never retried. You answer "it was submitted" (`user_confirmed`) or "it was not"
+- [x] App side: `app/integrations/browser_worker.py` (httpx), `app/services/automation.py`, `/api/v1/automation/helper|runs|runs/{id}|screenshot|fields|approve-submit|confirm-submitted|not-submitted|cancel`; website application created/reused via `get_or_create_application`; screenshots kept under `storage/screenshots/<user>/<run>/` (last 10)
+- [x] Helper not running → 503 with the command to start it; the page shows the same
+- [x] Job Application Automation page (`/apply`): helper status, start (job, resume, optional link), review table with where each value came from, edit + "save my changes to the page", "I checked every field" + Approve and submit, screenshot, "did it go through?" buttons, cancel, recent runs
+- [x] Migration `5b1e0c9a7d21`: helper session id, message, page title, evidence, submit time on `automation_runs`
+- [x] Docker: the API reaches the helper on your computer at `http://host.docker.internal:8765` (checked live 2026-12-12: reachable, token accepted)
+- [x] Tests: helper 61 (local copies of Greenhouse/Lever/generic forms, CAPTCHA, invisible CAPTCHA, login, no form, unconfirmed result, submit once, URL checks, token), app 20 (helper mocked: approval gate, submit once, unconfirmed/failed/timeout, manual sites, helper down, stale submitting, user isolation), frontend 5
+- [ ] **Your check**: one real Greenhouse dry run: start the helper, open a real Greenhouse job on the Apply page, review the fields, then **Cancel** (do not submit). See README "Browser helper"
+- Note: a token was generated into your `.env` as `BROWSER_WORKER_TOKEN` (the helper and the app both read it).
+
 ## Phase 10 details
 - [x] Columns (your choice 2026-12-11: rebuilt from the app's data, since the original spec's list is not in the repo): S.No, Date Applied, Company Name, Job Title, Job Type, Location, Application Method, Job Link, Recruiter Name, Recruiter Email, Resume Used, Match Score, Email Sent, Application Submitted, Status, then **your** columns Outcome, Recruiter Response, Interview Date, Assessment Details, Notes. Change them in `COLUMNS` in `app/domain/excel_book.py`
 - [x] Only applications that really went out (Gmail-accepted email or confirmed submission); S.No and order by date applied; Status = your outcome if set, else progress (same rule as the dashboard)
@@ -158,3 +175,43 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - [x] Migration `76ceed3deec4`: kind, row number, App ID and resolution on `excel_import_changes`
 - Note: the plan's §13 test numbers (1, 3, 5, 6, 7, 8) are from the original spec, which is not in the repo; the tests above cover each rule in PLAN §8 instead.
 - Note: no Celery job after each change (plan step 1): the file is rebuilt on every download, on "Rebuild now" and after each import. Inside Docker the file lives in the app volume, so download is the way to get it anyway.
+
+## Phase 11 details
+- [x] Candidates (`GET /followups/candidates?min_days=7`): cold emails Gmail sent, outcome still Pending, last email at least N days ago, fewer than 2 follow-ups sent, none planned
+- [x] Plan (`POST /followups` {application_id, interval_days 1–60}): due = last email + N days; one open follow-up per application; nothing is sent when it becomes due, it is only listed as "Due now"
+- [x] Draft (`POST /followups/{id}/draft`): fixed polite template, no AI (first: mentions the date of your email, role and company, asks to be considered for similar roles if filled; second: a shorter check-in). Same signature, no attachment, subject "Re: <first subject>". Rules re-checked with follow-up limits (25–100 words); "Write again" is not offered for follow-ups; you can edit the text
+- [x] Send: the normal approve-and-send (Idempotency-Key, row lock, needs_check on unclear results). Threaded: Gmail `threadId` of the first email + `In-Reply-To` (last message) + `References` (whole chain)
+- [x] Refused when the outcome is no longer Pending (recruiter replied etc.) or 2 follow-ups were already sent; a follow-up never changes the application's sent state, it adds `followup_scheduled` / `followup_sent` events
+- [x] Cancel deletes an unsent draft; a follow-up being sent or needing a check cannot be cancelled
+- [x] Follow-up Emails page (`/follow-ups`): candidates with "plan follow-up", planned list with due dates, write/open draft (same editor and send panel as cold emails), cancel
+- [x] Tests: backend 8 (Gmail mocked: full flow with thread headers, max 2, reply stops it, cancel, regenerate refused, isolation, template rules), frontend 3
+- Note: no Celery beat job; due follow-ups show on this page. Automatic sending is not done on purpose (every email needs your approval).
+
+## Phase 12 details
+- [x] `GET /analytics/summary`: tracked, applied (Gmail-accepted or confirmed emails + confirmed submissions only), applied in the last 7 days, per method, responded (any outcome except Pending/No Response), response rate, interviews (Interview/Selected), interview rate, selected, rejected, awaiting, follow-ups due, sends/submissions needing a check. Rates are whole percent of applied, empty when nothing was applied
+- [x] `GET /analytics/timeseries?weeks=1–52`: applications per week (Monday start) by method, zero weeks included, oldest first; `GET /analytics/status-breakdown` (dashboard status: your outcome wins); `GET /analytics/by-method` (response rate per method)
+- [x] Analytics page: KPI tiles, stacked weekly columns (cold email / website) with legend, hover/focus tooltip listing both series, time range 4/12/26/52 weeks, "show as table"; status ranked bars (one hue, value at the tip); response rate per method as meters
+- [x] Dashboard: the same KPI tiles + "Needs you" (unclear sends/submissions, due follow-ups) + quick actions + system status
+- [x] Application Tracker page (`/applications`, was still a placeholder): search, status and method filters, table with status and attempt warnings, outcome editor (outcome, interview date, recruiter response, assessment, notes; only changed fields are sent), event history
+- [x] Charts are plain SVG/HTML (no chart library added): palette blue `#257de0` / orange `#f47230` checked with the data-viz validator (CVD ΔE 26.6, normal-vision ΔE 35.2; orange is below 3:1 contrast, so the table view is provided). Columns ≤ 24px with a rounded top and a 2px gap between segments; hairline grid; light mode only, like the app
+- [x] Tests: backend 5 on a hand-made data set with known answers (rates, rounding, 7-day window, week buckets, zero weeks, outside range, breakdowns, empty user, limits); frontend 6 (KPIs, chart, legend, tooltip, range change, table, dashboard "needs you", tick maths) + 2 tracker tests; rendered and checked by screenshot with mocked data
+- Note: Recharts (named in the plan) was not added: the three charts needed are small and this keeps the bundle and the dependency list smaller.
+
+## Cold email format v2 (your request, 2026-12-11)
+- [x] Formal layout: "Hi <first name>," (or "Hi <Company> team,"), then exactly 3 paragraphs: (1) name, year of study, degree, branch, college, and experience in one short sentence (role + company + tech stack only); (2) experience relevant to this role, ending with one short line about other work; (3) resume attached + thank you; sign-off "Regards,"; signature = name, "Phone: …", "GitHub: …"
+- [x] Year of study worked out from degree length and graduation year (academic year starts in July): e.g. B.Tech graduating 2027 → final-year in Dec 2026
+- [x] Facts are labelled with the paragraph they belong to; new prompts `cold_email_write_v2` / `cold_email_polish_v2` (v1 kept); 80–115 words targeted (rule stays 60–120); "Thank you for your time and consideration" is now allowed
+- [x] New checks on generated drafts (not forced on your own edits): exactly 3 paragraphs; each project named once and never placed inside the internship/job ("during my internship I built <project>") unless a fact says so
+- [x] Live check (2026-12-12, fictional candidate, 3 posts): 3/3 passed every rule in round 1 after the content check was added (before it, the model repeated a project and put a personal project inside the internship)
+- Note: the polish step can still leave a stiff sentence; you review and edit every draft before sending.
+
+## Phase 13 details
+- [x] Rate limits (Redis, fixed window; `app/core/rate_limit.py`): login 10 per 15 min per email (hashed in the key) and 30 per IP; AI requests 60/hour; Gmail sends + browser starts/submits 30/hour; resume and Excel uploads 30/hour; 429 with a plain "try again in N minutes". Fails open (logged) if Redis is down. `RATE_LIMIT_ENABLED` (on by default; off in tests except the limit tests)
+- [x] Security headers on every API response (nosniff, frame DENY, no-referrer, CSP `default-src 'none'`, COOP, Permissions-Policy; HSTS in production); Swagger UI keeps working in development
+- [x] Production start-up refuses a JWT_SECRET under 32 characters, `CORS_ORIGINS=*`, or rate limits off
+- [x] Docker: `.dockerignore` keeps `.env`, `.venv`, `storage/` out of images; API and worker run as non-root with `cap_drop: ALL`, `no-new-privileges`, `restart: unless-stopped`; API health check; Postgres/Redis `no-new-privileges` + restart; all ports on 127.0.0.1 only. Rebuilt and checked live: API healthy, headers present, worker up, migrations applied
+- [x] Security pass over the new code: every automation/follow-up/analytics query is scoped to your user (isolation tests); screenshot paths are built by the server and checked to stay inside storage; the browser helper refuses non-http(s), localhost and private-IP pages and needs the shared token; no field values, email text, addresses or tokens are logged
+- [x] README rewritten: pages, setup incl. Playwright browser, Gmail, the browser helper, safety rules, all test commands
+- [x] Full run 2026-12-12: backend 420 passed (+2 integration with Docker), browser helper 61 passed, frontend 79 passed, typecheck, production build, ruff (backend + helper)
+- Note: the original spec's "10 important test cases" (§13) are not in the repo; each rule in PLAN §9 has its own tests instead.
+- Known limit: the helper blocks private IPs written as numbers and localhost names, but a public hostname that resolves to a private address is not re-checked (low risk: only you can start runs).

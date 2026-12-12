@@ -9,9 +9,12 @@ from app.agents.cold_email import (
     WRITE_PROMPT,
     EmailParts,
     JobBrief,
+    Person,
     build_facts,
     generate_email,
     signature,
+    structure_check,
+    year_of_study,
 )
 from app.agents.matcher import JobFacts, score_match
 from app.llm.base import LLMResult
@@ -26,16 +29,18 @@ JOB = JobBrief(
 )  # fmt: skip
 
 GOOD_BODY = (
-    "I'm Ada, a B.Tech Computer Science student at IIIT Nagpur graduating in 2027, writing about "
-    "the Backend Engineering Intern role.\n\nAt Acme Analytics I built reporting APIs with "
-    "FastAPI and PostgreSQL that 3 teams used, and my Billing API project runs on the same "
-    "stack with Redis for caching. That is close to the API work your post describes. Could we "
-    "have a short call this week, or could you pass my resume on? It is attached."
+    "I am Ada Lovelace, a final-year B.Tech student in Computer Science at IIIT Nagpur, writing "
+    "about the Backend Engineering Intern role. I worked as a Software Engineering Intern at "
+    "Acme Analytics with Python, FastAPI and PostgreSQL.\n\n"
+    "There I built reporting APIs that 3 teams used, and my Billing API project runs on FastAPI "
+    "and PostgreSQL with Redis for caching, close to the API work in your post. I have also "
+    "built Heisenbug, an agent in Python.\n\n"
+    "My resume is attached. Thank you for your time and consideration."
 )
 
 
 def parts(body=GOOD_BODY, subject="Backend intern: FastAPI and PostgreSQL work",
-          sign_off="Thanks,") -> dict:  # fmt: skip
+          sign_off="Regards,") -> dict:  # fmt: skip
     return {"subject": subject, "greeting": "Hi Priya,", "body": body, "sign_off": sign_off}
 
 
@@ -64,22 +69,57 @@ def facts():
 
 def test_facts_pick_best_matching_items(facts):
     assert facts.lines[0] == "Name: Ada Lovelace"
-    assert facts.lines[1] == "Education: B.Tech in Computer Science at IIIT Nagpur, graduating 2027"
-    assert facts.lines[2] == "Skills that match this job: Python, FastAPI, PostgreSQL"
-    # Billing API shares more of the post's skills than Heisenbug.
-    assert facts.lines[3].startswith(
-        'Project "Billing API": built with FastAPI, PostgreSQL, Redis.'
+    assert facts.lines[1] == ("Studies (paragraph 1): B.Tech in Computer Science at IIIT Nagpur, "
+                              "graduating 2027; final-year student")  # fmt: skip
+    # Paragraph 1: experience in one breath, no details.
+    assert facts.lines[2].endswith("Software Engineering Intern at Acme Analytics "
+                                   "(Python, FastAPI, PostgreSQL)")  # fmt: skip
+    assert "3 teams" not in facts.lines[2]
+    assert facts.lines[3] == (
+        "Relevant skills for this role (paragraph 2): Python, FastAPI, PostgreSQL"
     )
-    assert facts.lines[4].startswith("Work: Software Engineering Intern at Acme Analytics "
-                                     "(May 2025 – Jul 2025)")  # fmt: skip
-    assert "Heisenbug" not in "\n".join(facts.lines)  # only what fits this job
+    assert facts.lines[4].startswith("Relevant work (paragraph 2): Software Engineering Intern at "
+                                     "Acme Analytics (May 2025 – Jul 2025). Built internal")  # fmt: skip
+    # Billing API shares more of the post's skills than Heisenbug.
+    assert facts.lines[5].startswith(
+        'Relevant project (paragraph 2): "Billing API": built with FastAPI, PostgreSQL, Redis.'
+    )
+    # The rest goes into one short "other work" line.
+    assert facts.lines[6] == ('Other work, one short line (paragraph 2): "Heisenbug" (Python, '
+                              'LangGraph, Docker); "Job Applier" (React, TypeScript, FastAPI)')  # fmt: skip
+    assert facts.lines[7] == "Resume (paragraph 3): attached to the email"
     assert "Recruiter name: Priya Raman" in facts.job_block
 
 
 def test_signature_is_built_from_profile():
-    assert signature(PERSON) == ("Ada Lovelace\n+91 98765 43210\nada.lovelace@example.com\n"
-                                 "https://www.linkedin.com/in/ada-lovelace-dev · "
-                                 "https://github.com/adalove")  # fmt: skip
+    assert signature(PERSON) == (
+        "Ada Lovelace\nPhone: +91 98765 43210\nGitHub: https://github.com/adalove"
+    )
+    assert signature(Person(full_name="Ada")) == "Ada"
+
+
+@pytest.mark.parametrize(
+    ("degree", "grad", "today", "year"),
+    [
+        ("B.Tech", 2027, date(2026, 12, 6), "final-year"),
+        ("B.Tech", 2028, date(2026, 12, 6), "3rd-year"),
+        ("B.Tech", 2027, date(2026, 5, 6), "3rd-year"),  # before July: still the year before
+        ("BE", 2030, date(2026, 8, 1), "1st-year"),
+        ("M.Tech", 2027, date(2026, 12, 6), "final-year"),
+        ("B.Sc", 2028, date(2026, 12, 6), "2nd-year"),
+        ("B.Tech", 2025, date(2026, 12, 6), None),  # already graduated
+        ("PhD", 2027, date(2026, 12, 6), None),  # unknown course length: say nothing
+        (None, 2027, date(2026, 12, 6), None),
+    ],
+)
+def test_year_of_study(degree, grad, today, year):
+    assert year_of_study(degree, grad, today) == year
+
+
+def test_structure_check():
+    assert structure_check("Hi Priya,\n\nOne.\n\nTwo.\n\nThree.\n\nRegards,").ok
+    two = structure_check("Hi Priya,\n\nOne.\n\nTwo.\n\nRegards,")
+    assert not two.ok and "found 2" in two.message
 
 
 # ------------------------------------------------------------------ pipeline
@@ -91,18 +131,24 @@ def test_two_stages_and_polished_version_wins(facts):
     g = generate_email(llm, facts, "natural", PERSON.full_name)
     assert g.ok and g.rounds == 1 and g.llm_calls == 2
     assert g.subject == "FastAPI and PostgreSQL intern for Nimbus Labs"
-    assert g.message.startswith("Hi Priya,\n\nI'm Ada") and g.message.endswith("\n\nThanks,")
+    assert g.message.startswith("Hi Priya,\n\nI am Ada") and g.message.endswith("\n\nRegards,")
+    assert len(g.message.split("\n\n")) == 5  # greeting, 3 paragraphs, sign-off
     write, polish = llm.calls
     assert (write["v"], polish["v"]) == (WRITE_PROMPT, POLISH_PROMPT)
     assert "<facts>\n- Name: Ada Lovelace" in write["user"] and "<job>" in write["user"]
     assert "I hope this email finds you well" in write["system"]  # banned list is given
-    assert write["system"].endswith("Natural: warm and conversational, plain everyday words, "
-                                    "like a polite note to a person you respect.\n")  # fmt: skip
+    assert "EXACTLY 3 paragraphs" in write["system"]
+    assert write["system"].endswith("Natural: formal but warm, plain everyday words, like a "
+                                    "polite note to a person you respect.\n")  # fmt: skip
     assert '"subject":"Backend intern: FastAPI and PostgreSQL work"' in polish["user"]
 
 
 def test_first_draft_kept_when_polish_breaks_a_rule(facts):
-    bad = parts(body=GOOD_BODY.replace("Could we", "I hope this email finds you well. Could we"))
+    bad = parts(
+        body=GOOD_BODY.replace(
+            "My resume is attached.", "I hope this email finds you well. My resume is attached."
+        )
+    )
     g = generate_email(ScriptedLLM([parts(), bad]), facts, "direct", PERSON.full_name)
     assert g.ok and g.llm_calls == 2 and "finds you well" not in g.message
 
@@ -124,7 +170,7 @@ def test_gives_up_after_three_rounds_with_best_draft(facts):
     g = generate_email(llm, facts, "natural", PERSON.full_name)
     assert not g.ok and g.rounds == 3 and g.llm_calls == 6
     failed = [c.key for c in g.checks if not c.ok]
-    assert failed == ["length"]  # the draft with the fewest problems is kept
+    assert failed == ["length", "structure"]  # the draft with the fewest problems is kept
 
 
 def test_name_in_sign_off_is_removed(facts):
@@ -150,3 +196,22 @@ def test_without_resume_the_email_must_not_mention_an_attachment():
     m = score_match(CANDIDATE, jf, TODAY)
     f = build_facts(PERSON, CANDIDATE, m, JOB, TODAY, resume_attached=False)
     assert f.lines[-1].startswith("Resume: NOT attached")
+
+
+def test_content_check():
+    from app.agents.cold_email import content_check
+
+    facts = [
+        "Experience, short (paragraph 1, role + company + stack only, no details): "
+        "Software Engineering Intern at Acme Analytics (Python, FastAPI)",
+        'Relevant project (paragraph 2): "Billing API": built with FastAPI.',
+        'Other work, one short line (paragraph 2): "Heisenbug" (Python); "Job Applier" (React)',
+    ]
+    ok = content_check("At Acme Analytics I built APIs. I also built the Billing API.", facts)
+    assert ok.ok
+    twice = content_check("I built the Billing API. Other work: Heisenbug and Billing API.", facts)
+    assert not twice.ok and "Billing API" in twice.message
+    inside = content_check("During my internship I built the Job Applier dashboard.", facts)
+    assert not inside.ok and "Job Applier" in inside.message
+    at_company = content_check("At Acme Analytics I built Heisenbug.", facts)
+    assert not at_company.ok

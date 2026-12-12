@@ -4,11 +4,15 @@ import { Route, Routes } from "react-router";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { RequireAuth } from "@/components/RequireAuth";
 import { NAV_ITEMS } from "@/lib/navigation";
+import { AnalyticsPage } from "@/pages/AnalyticsPage";
 import { AnalyzerPage } from "@/pages/AnalyzerPage";
+import { ApplicationsPage } from "@/pages/ApplicationsPage";
+import { ApplyPage } from "@/pages/ApplyPage";
 import { ColdEmailPage } from "@/pages/ColdEmailPage";
 import { DashboardPage } from "@/pages/DashboardPage";
 import { EmailHistoryPage } from "@/pages/EmailHistoryPage";
 import { ExcelPage } from "@/pages/ExcelPage";
+import { FollowupsPage } from "@/pages/FollowupsPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProfilePage } from "@/pages/ProfilePage";
@@ -22,8 +26,12 @@ const PAGES: Record<string, ReactNode> = {
   "/resumes": <ResumesPage />,
   "/analyzer": <AnalyzerPage />,
   "/cold-email": <ColdEmailPage />,
+  "/apply": <ApplyPage />,
+  "/applications": <ApplicationsPage />,
   "/emails": <EmailHistoryPage />,
   "/excel": <ExcelPage />,
+  "/follow-ups": <FollowupsPage />,
+  "/analytics": <AnalyticsPage />,
   "/settings": <SettingsPage />,
 };
 

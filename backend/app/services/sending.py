@@ -29,9 +29,9 @@ from app.domain.mime import MimeError, build_message, full_text, new_message_id
 from app.integrations import google
 from app.integrations.google import SendError
 from app.models import Email, EmailAttachment, Resume, User
-from app.models.enums import ApplicationMethod, AttemptStatus, EmailStatus
+from app.models.enums import ApplicationMethod, AttemptStatus, EmailKind, EmailStatus
 from app.services import applications as apps
-from app.services import gmail
+from app.services import followups, gmail
 from app.services.emails import recheck
 from app.services.profile import get_or_create_profile
 from app.services.resumes import file_path
@@ -122,6 +122,13 @@ def approve_and_send(
     if email.status not in SENDABLE:
         db.commit()
         raise InvalidStateError(_not_sendable(email.status))
+    is_followup = email.kind == EmailKind.FOLLOWUP
+    if is_followup:
+        try:
+            followups.check_can_send(db, email)
+        except InvalidStateError:
+            db.commit()
+            raise
 
     failed = [c for c in recheck(db, email) if not c.ok]
     if failed:
@@ -135,6 +142,9 @@ def approve_and_send(
     meta = dict(email.generation_meta or {})
     domain = (conn.account_email or "").partition("@")[2] or "job-applier.local"
     rfc_id = new_message_id(domain)
+    in_reply_to, references, thread_id = (
+        followups.thread_headers(db, email) if is_followup else (None, [], None)
+    )
     try:
         mime = build_message(
             to=email.to_email,
@@ -144,6 +154,8 @@ def approve_and_send(
             sender=conn.account_email,
             sender_name=profile.full_name,
             attachment=attachment,
+            in_reply_to=in_reply_to,
+            references=references,
         )
     except MimeError as e:
         db.commit()
@@ -171,14 +183,16 @@ def approve_and_send(
     db.commit()
 
     try:
-        msg_id, thread_id = google.send_raw(token, mime)
+        msg_id, new_thread_id = google.send_raw(token, mime, thread_id)
     except SendError as e:
         email.status = EmailStatus.NEEDS_CHECK if e.unknown else EmailStatus.FAILED
         email.error = e.message
         db.commit()
-        apps.record_attempt(
-            db, app, AttemptStatus.NEEDS_CHECK if e.unknown else AttemptStatus.FAILED, e.message
-        )
+        if not is_followup:  # a follow-up never changes the application's send state
+            apps.record_attempt(
+                db, app, AttemptStatus.NEEDS_CHECK if e.unknown else AttemptStatus.FAILED,
+                e.message,
+            )  # fmt: skip
         logger.info("email send not confirmed", extra={"email_id": str(email.id),
                     "result": email.status.value, "http_status": e.status})  # fmt: skip
         db.refresh(email)
@@ -188,7 +202,8 @@ def approve_and_send(
         email.status = EmailStatus.NEEDS_CHECK
         email.error = "Something went wrong while sending. Check your Gmail Sent folder."
         db.commit()
-        apps.record_attempt(db, app, AttemptStatus.NEEDS_CHECK, email.error)
+        if not is_followup:
+            apps.record_attempt(db, app, AttemptStatus.NEEDS_CHECK, email.error)
         logger.exception("email send crashed", extra={"email_id": str(email.id)})
         db.refresh(email)
         return email
@@ -196,10 +211,14 @@ def approve_and_send(
     sent_at = datetime.now(UTC)
     email.status = EmailStatus.SENT
     email.gmail_message_id = msg_id
-    email.gmail_thread_id = thread_id or None
+    email.gmail_thread_id = new_thread_id or thread_id or None
     email.sent_at = sent_at
     db.commit()
-    apps.mark_email_sent(db, app, gmail_message_id=msg_id, sent_at=sent_at, email_id=email.id)
+    if is_followup:
+        followups.mark_sent(db, email)
+    else:
+        apps.mark_email_sent(db, app, gmail_message_id=msg_id, sent_at=sent_at,
+                             email_id=email.id)  # fmt: skip
     logger.info("email sent", extra={"email_id": str(email.id)})
     db.refresh(email)
     return email
@@ -222,6 +241,7 @@ def resolve_needs_check(
     meta = dict(email.generation_meta or {})
     meta["resolved_by_user"] = {"was_sent": was_sent, "at": now.isoformat()}
     email.generation_meta = meta
+    is_followup = email.kind == EmailKind.FOLLOWUP
     if was_sent:
         email.status = EmailStatus.SENT
         email.sent_at = email.approved_at or now
@@ -231,12 +251,16 @@ def resolve_needs_check(
         except IntegrityError as e:
             db.rollback()
             raise ConflictError("Another email to this address for this job is already sent") from e
-        apps.confirm_email_sent_by_user(db, app, email_id=email.id, sent_at=email.sent_at)
+        if is_followup:
+            followups.mark_sent(db, email)
+        else:
+            apps.confirm_email_sent_by_user(db, app, email_id=email.id, sent_at=email.sent_at)
     else:
         email.status = EmailStatus.FAILED
         email.error = "Not in your Sent folder (you checked). You can send it again."
         db.commit()
-        apps.record_attempt(db, app, AttemptStatus.FAILED, email.error)
+        if not is_followup:
+            apps.record_attempt(db, app, AttemptStatus.FAILED, email.error)
     db.refresh(email)
     return email
 

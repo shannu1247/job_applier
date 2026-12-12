@@ -1,0 +1,34 @@
+<!doctype html><html><meta charset="utf-8"><head><title>Backend Intern at Nimbus Labs</title>
+<style>.error{color:red} .hidden-file{position:absolute;left:-9999px}</style></head><body>
+<h1>Backend Intern</h1><p>Nimbus Labs · Pune</p>
+<form id="application_form" novalidate>
+  <div class="field"><label for="first_name">First Name *</label><input id="first_name" name="first_name" required></div>
+  <div class="field"><label for="last_name">Last Name *</label><input id="last_name" name="last_name" required></div>
+  <div class="field"><label for="email">Email *</label><input id="email" name="email" type="email" required></div>
+  <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel"></div>
+  <div class="field"><label>Resume/CV *</label><button type="button">Attach</button><input class="hidden-file" type="file" id="resume" name="resume" required></div>
+  <div class="field"><label>Cover Letter</label><input type="file" id="cover_letter" name="cover_letter"></div>
+  <div class="field"><label for="q1">LinkedIn Profile</label><input id="q1" name="job_application[answers_attributes][0][text_value]"></div>
+  <div class="field"><label for="q2">Website</label><input id="q2" name="job_application[answers_attributes][1][text_value]"></div>
+  <div class="field"><label for="school">School</label><select id="school" name="school"><option value="">Select...</option><option>IIT Bombay</option><option>IIIT Nagpur</option><option>Other</option></select></div>
+  <div class="field"><label for="q3">Why do you want to work at Nimbus Labs? *</label><textarea id="q3" name="q3" required></textarea></div>
+  <div class="field"><label for="q4">Are you legally authorized to work in India? *</label><select id="q4" name="q4" required><option value="">Select...</option><option>Yes</option><option>No</option></select></div>
+  <div class="field"><label for="gender">Gender</label><select id="gender" name="gender"><option value="">Select...</option><option>Male</option><option>Female</option><option>Decline to self-identify</option></select></div>
+  <input type="text" name="website_hp" style="display:none" tabindex="-1">
+  <input type="hidden" name="token" value="abc">
+  <button id="submit_app" type="submit">Submit application</button>
+</form>
+<script>
+document.getElementById('application_form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  document.querySelectorAll('.error').forEach((x) => x.remove());
+  let ok = true;
+  for (const el of e.target.querySelectorAll('[required]')) {
+    if (!el.value) { ok = false; el.setAttribute('aria-invalid', 'true');
+      const m = document.createElement('div'); m.className = 'error';
+      m.textContent = (el.closest('.field').querySelector('label').innerText.replace(' *','')) + ' is required';
+      el.closest('.field').appendChild(m); }
+  }
+  if (ok) { window.__submitted = Object.fromEntries(new FormData(e.target)); location.href = '/greenhouse/confirmation.html'; }
+});
+</script></body></html>

@@ -41,6 +41,8 @@ def build_message(
     sender: str | None = None,
     sender_name: str | None = None,
     attachment: tuple[str, bytes] | None = None,
+    in_reply_to: str | None = None,
+    references: list[str] | None = None,
 ) -> bytes:
     if _LINE_BREAK.search(subject):
         raise MimeError("Line breaks are not allowed in the subject")
@@ -51,6 +53,14 @@ def build_message(
     msg["Subject"] = subject
     msg["Date"] = formatdate(localtime=False)
     msg["Message-ID"] = message_id
+    # Follow-ups: reply headers so mail apps show them in the same conversation.
+    refs = [r for r in (references or []) if r and not _LINE_BREAK.search(r)]
+    if in_reply_to:
+        if _LINE_BREAK.search(in_reply_to):
+            raise MimeError("Line breaks are not allowed in In-Reply-To")
+        msg["In-Reply-To"] = in_reply_to
+    if refs:
+        msg["References"] = " ".join(refs)
     msg.set_content(text.replace("\r\n", "\n"), subtype="plain", charset="utf-8")
     if attachment is not None:
         filename, data = attachment

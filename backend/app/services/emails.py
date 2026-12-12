@@ -24,7 +24,13 @@ from app.agents.cold_email import (
 )
 from app.agents.matcher import score_match
 from app.core.errors import InvalidStateError, NotFoundError
-from app.domain.email_rules import Check, check_email, count_words
+from app.domain.email_rules import (
+    FOLLOWUP_MAX_WORDS,
+    FOLLOWUP_MIN_WORDS,
+    Check,
+    check_email,
+    count_words,
+)
 from app.llm.base import LLMProvider
 from app.models import CandidateProfile, Email, EmailAttachment, Job, Resume, User
 from app.models.enums import EmailKind, EmailStatus, EmailStyle
@@ -171,6 +177,10 @@ def recheck(db: Session, email: Email) -> list[Check]:
         [*meta.get("facts", []), meta.get("job_block", ""), desc.raw_text if desc else ""]
     )
     skills = set(meta.get("allowed_skills", []))
+    if email.kind == EmailKind.FOLLOWUP:  # short reminder; "Re: <first subject>" may be longer
+        return check_email(email.subject, email.body, allowed_text, skills,
+                           min_words=FOLLOWUP_MIN_WORDS, max_words=FOLLOWUP_MAX_WORDS,
+                           max_subject_words=14)  # fmt: skip
     return check_email(email.subject, email.body, allowed_text, skills)
 
 
@@ -264,6 +274,8 @@ def regenerate(
 ) -> Email:
     today = today or date.today()
     email = _draft(db, user.id, email_id)
+    if email.kind == EmailKind.FOLLOWUP:
+        raise InvalidStateError("Follow-ups are written from a fixed template; edit the text.")
     job = get_job(db, user.id, email.job_id)
     att = db.scalar(select(EmailAttachment).where(EmailAttachment.email_id == email.id))
     resume = db.get(Resume, att.resume_id) if att and att.resume_id else None

@@ -24,17 +24,16 @@ from app.domain.skills import canonical_skill
 from app.llm.base import LLMProvider, load_prompt
 from app.schemas.match import MatchResult
 
-WRITE_PROMPT = "cold_email_write_v1"
-POLISH_PROMPT = "cold_email_polish_v1"
+WRITE_PROMPT = "cold_email_write_v2"
+POLISH_PROMPT = "cold_email_polish_v2"
 MAX_ROUNDS = 3
 
 STYLES: dict[str, str] = {
-    "natural": "Natural: warm and conversational, plain everyday words, like a polite note "
-    "to a person you respect.",
-    "direct": "Direct: brief and to the point, short sentences, about 75 words in total; "
-    "lead with the strongest fact.",
-    "technical": "Technical: lead with the technical work; name the stack and what was "
-    "built, concretely; written for an engineer or engineering manager.",
+    "natural": "Natural: formal but warm, plain everyday words, like a polite note to a "
+    "person you respect.",
+    "direct": "Direct: formal and brief, short sentences, about 80 words in total.",
+    "technical": "Technical: formal; in paragraph 2 name the stack and what was built, "
+    "concretely; written for an engineer or engineering manager.",
 }
 
 
@@ -96,6 +95,40 @@ def _month(d: date | None) -> str:
     return d.strftime("%b %Y") if d else ""
 
 
+_DEGREE_YEARS = [  # course length, to say "3rd-year" / "final-year"
+    (re.compile(r"\b(b\.?\s?tech|b\.?e\b|bachelor of (technology|engineering))", re.I), 4),
+    (re.compile(r"\b(m\.?\s?tech|m\.?e\b|m\.?sc|mca|mba|master)", re.I), 2),
+    (re.compile(r"\b(b\.?sc|bca|b\.?com|b\.?a\b|bachelor)", re.I), 3),
+    (re.compile(r"\bdiploma\b", re.I), 3),
+]
+_ORDINAL = {1: "1st", 2: "2nd", 3: "3rd"}
+
+
+def year_of_study(degree: str | None, graduation_year: int | None, today: date) -> str | None:
+    """'final-year' / '3rd-year' from the degree and graduation year, or None if unsure.
+
+    An academic year starts in July: in Dec 2026 a 4-year course ending in 2027 is in
+    its final (4th) year.
+    """
+    if not degree or not graduation_year:
+        return None
+    length = next((n for rx, n in _DEGREE_YEARS if rx.search(degree)), None)
+    if length is None:
+        return None
+    academic_end = today.year + (1 if today.month >= 7 else 0)
+    current = length - (graduation_year - academic_end)
+    if current == length:
+        return "final-year"
+    if 1 <= current < length:
+        return f"{_ORDINAL.get(current, f'{current}th')}-year"
+    return None
+
+
+def _headline(x) -> str:
+    stack = f" ({', '.join(x.tech_stack[:4])})" if x.tech_stack else ""
+    return f"{x.role} at {x.company}{stack}"
+
+
 def build_facts(
     person: Person,
     cand: Candidate,
@@ -104,6 +137,7 @@ def build_facts(
     today: date,
     resume_attached: bool = True,
 ) -> AllowedFacts:
+    """The only facts the writer may use, labelled by the paragraph they belong to."""
     lines = [f"Name: {person.full_name}"]
     if person.institution or person.degree:
         degree = " in ".join(x for x in (person.degree, person.field) if x) or "Studies"
@@ -112,46 +146,68 @@ def build_facts(
             verb = "graduating" if person.graduation_year >= today.year else "graduated"
             when = f", {verb} {person.graduation_year}"
         at = f" at {person.institution}" if person.institution else ""
-        lines.append(f"Education: {degree}{at}{when}")
+        year = year_of_study(person.degree, person.graduation_year, today)
+        lines.append(
+            f"Studies (paragraph 1): {degree}{at}{when}" + (f"; {year} student" if year else "")
+        )
 
+    jd_canon = {canonical_skill(s) for s in job.required_skills + job.preferred_skills}
+
+    def job_fit(x) -> int:
+        return len(uses_skills(x.tech_stack, f"{x.role} {x.text}".lower(), jd_canon))
+
+    def proj_fit(p) -> int:
+        return len(uses_skills(p.tech_stack, f"{p.title} {p.text}".lower(), jd_canon))
+
+    # Paragraph 1: experience in one breath - role, company, stack. Most recent first.
+    recent = sorted(cand.experiences, key=lambda x: (x.end is None, x.end or x.start or date.min),
+                    reverse=True)  # fmt: skip
+    if recent:
+        lines.append(
+            "Experience, short (paragraph 1, role + company + stack only, no details): "
+            + "; ".join(_headline(x) for x in recent[:2])
+        )
+
+    # Paragraph 2: what is relevant to this role.
     shown = [e for e in match.skills if e.credit == 1]
     shown.sort(key=lambda e: not e.required)
     top_skills = [e.skill for e in shown[:3]]
     if top_skills:
-        lines.append("Skills that match this job: " + ", ".join(top_skills))
-
-    jd_canon = {canonical_skill(s) for s in job.required_skills + job.preferred_skills}
-    best_proj = max(
-        cand.projects,
-        key=lambda p: len(uses_skills(p.tech_stack, f"{p.title} {p.text}".lower(), jd_canon)),
-        default=None,
-    )
-    if best_proj and uses_skills(
-        best_proj.tech_stack, f"{best_proj.title} {best_proj.text}".lower(), jd_canon
-    ):
+        lines.append("Relevant skills for this role (paragraph 2): " + ", ".join(top_skills))
+    best_job = max(cand.experiences, key=job_fit, default=None)
+    if best_job and job_fit(best_job):
+        span = " – ".join(filter(None, [_month(best_job.start), _month(best_job.end) or "present"]))
+        detail = _first_sentence(best_job.text)
+        lines.append(
+            f"Relevant work (paragraph 2): {best_job.role} at {best_job.company} ({span})."
+            + (f" {detail}" if detail else "")
+        )
+    ranked = sorted(cand.projects, key=proj_fit, reverse=True)
+    best_proj = ranked[0] if ranked and proj_fit(ranked[0]) else None
+    if best_proj:
         stack = (
             f": built with {', '.join(best_proj.tech_stack[:4])}" if best_proj.tech_stack else ""
         )
         detail = _first_sentence(best_proj.text)
-        lines.append(f'Project "{best_proj.title}"{stack}.' + (f" {detail}" if detail else ""))
-
-    best_job = max(
-        cand.experiences,
-        key=lambda x: len(uses_skills(x.tech_stack, f"{x.role} {x.text}".lower(), jd_canon)),
-        default=None,
-    )
-    if best_job:
-        span = " – ".join(filter(None, [_month(best_job.start), _month(best_job.end) or "present"]))
-        used = f", used {', '.join(best_job.tech_stack[:4])}" if best_job.tech_stack else ""
-        detail = _first_sentence(best_job.text)
         lines.append(
-            f"Work: {best_job.role} at {best_job.company} ({span}){used}."
+            f'Relevant project (paragraph 2): "{best_proj.title}"{stack}.'
             + (f" {detail}" if detail else "")
         )
+
+    # Paragraph 2, last line: other work beyond what this role asks for.
+    others = [p for p in ranked if p is not best_proj][:2]
+    if others:
+        lines.append(
+            "Other work, one short line (paragraph 2): "
+            + "; ".join(
+                f'"{p.title}"' + (f" ({', '.join(p.tech_stack[:3])})" if p.tech_stack else "")
+                for p in others
+            )
+        )
     lines.append(
-        "Resume: attached to the email"
+        "Resume (paragraph 3): attached to the email"
         if resume_attached
-        else "Resume: NOT attached (do not mention an attachment; offer to send it on request)"
+        else "Resume: NOT attached (do not mention an attachment)"
     )
 
     job_lines = [
@@ -179,11 +235,66 @@ def build_facts(
 
 
 def signature(person: Person) -> str:
-    links = [u for u in (person.linkedin_url, person.github_url, person.portfolio_url) if u]
-    rows = [person.full_name, *(x for x in (person.phone, person.email) if x)]
-    if links:
-        rows.append(" · ".join(links))
+    """Name, phone and GitHub (your format). Edit it per draft if you want more."""
+    rows = [person.full_name]
+    if person.phone:
+        rows.append(f"Phone: {person.phone}")
+    if person.github_url:
+        rows.append(f"GitHub: {person.github_url}")
     return "\n".join(rows)
+
+
+def structure_check(message: str) -> Check:
+    """Your layout: greeting, 3 paragraphs (who you are / relevant work / resume + thanks),
+    sign-off. Used for generated drafts; your own edits are not forced into it."""
+    blocks = [b for b in re.split(r"\n\s*\n", message.strip()) if b.strip()]
+    paragraphs = len(blocks) - 2  # minus greeting and sign-off
+    return Check(
+        key="structure",
+        ok=paragraphs == 3,
+        message="3 paragraphs: who you are, relevant work, resume and thanks"
+        if paragraphs == 3
+        else f"Needs exactly 3 paragraphs (found {max(paragraphs, 0)})",
+    )
+
+
+_QUOTED = re.compile(r'"([^"]{2,80})"')
+_AT_COMPANY = re.compile(r" at ([^;(]+?) \(")
+
+
+def _project_titles(lines: list[str]) -> list[str]:
+    return [t for ln in lines if ln.startswith(("Relevant project", "Other work"))
+            for t in _QUOTED.findall(ln)]  # fmt: skip
+
+
+def _companies(lines: list[str]) -> list[str]:
+    return [c.strip() for ln in lines if ln.startswith("Experience, short")
+            for c in _AT_COMPANY.findall(ln)]  # fmt: skip
+
+
+def content_check(message: str, fact_lines: list[str]) -> Check:
+    """Each project named once, and never placed inside a job ("during my internship I
+    built <project>") unless a fact says so. Generated drafts only, like structure_check."""
+    low = message.lower()
+    titles = _project_titles(fact_lines)
+    repeated = [t for t in titles if low.count(t.lower()) > 1]
+    job_words = ["internship", "as an intern", *(c.lower() for c in _companies(fact_lines))]
+    misplaced = []
+    for sentence in re.split(r"(?<=[.!?])\s+", message):
+        sl = sentence.lower()
+        if any(w in sl for w in job_words):
+            misplaced += [t for t in titles if t.lower() in sl]
+    problems = []
+    if repeated:
+        problems.append("Name each project once: " + ", ".join(repeated))
+    if misplaced:
+        problems.append(
+            "Projects are not part of the internship/job; mention them in their own "
+            "sentence: " + ", ".join(dict.fromkeys(misplaced))
+        )
+    return Check(key="content", ok=not problems,
+                 message="Each project named once and kept apart from jobs" if not problems
+                 else "; ".join(problems))  # fmt: skip
 
 
 # ------------------------------------------------------------------ generation
@@ -266,6 +377,7 @@ def generate_email(
         for parts in (polished, draft):
             message = compose(parts)
             checks = check_email(parts.subject, message, facts.allowed_text, facts.allowed_skills)
+            checks += [structure_check(message), content_check(message, facts.lines)]
             current = GeneratedEmail(
                 parts.subject, message, checks, rnd, calls, p_tok, c_tok, model
             )
@@ -274,13 +386,14 @@ def generate_email(
                 best = current
             if current.ok:
                 return current
-        problems = [
-            c.message
-            for c in check_email(
-                polished.subject, compose(polished), facts.allowed_text, facts.allowed_skills
-            )
-            if not c.ok
+        polished_checks = check_email(
+            polished.subject, compose(polished), facts.allowed_text, facts.allowed_skills
+        )
+        polished_checks += [
+            structure_check(compose(polished)),
+            content_check(compose(polished), facts.lines),
         ]
+        problems = [c.message for c in polished_checks if not c.ok]
     assert best is not None
     best.rounds, best.llm_calls = MAX_ROUNDS, calls
     best.prompt_tokens, best.completion_tokens = p_tok, c_tok

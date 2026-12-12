@@ -20,3 +20,4 @@ os.environ["GOOGLE_CLIENT_SECRET"] = "test-client-secret"
 os.environ["GOOGLE_REDIRECT_URI"] = "http://localhost:8000/api/v1/integrations/google/callback"
 os.environ["FRONTEND_URL"] = "http://localhost:5173"
 os.environ["TOKEN_ENCRYPTION_KEY"] = "kS0n3m5xqXJ0bXo0YmZ0b2tlbi1rZXktZm9yLXRlc3Q="
+os.environ["RATE_LIMIT_ENABLED"] = "false"  # rate-limit tests switch it on with a fake store

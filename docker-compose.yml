@@ -9,9 +9,17 @@ x-backend-env: &backend-env
   REDIS_URL: redis://redis:6379/0
   STORAGE_DIR: /data/storage
 
+# Our own containers: no extra Linux privileges, restart after a crash or reboot.
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
 services:
   postgres:
     image: postgres:17-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -26,6 +34,8 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
     command: ["redis-server", "--appendonly", "yes"]
     ports: ["127.0.0.1:6379:6379"]
     volumes: [redisdata:/data]
@@ -36,6 +46,7 @@ services:
       retries: 10
 
   api:
+    <<: *hardening
     build: ./backend
     # Apply database migrations, then start the API.
     command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
@@ -50,13 +61,24 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8000/api/v1/integrations/google/callback}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      # The browser helper runs on your computer (not in Docker) so its window is visible.
+      BROWSER_WORKER_URL: ${BROWSER_WORKER_URL_DOCKER:-http://host.docker.internal:8765}
+      BROWSER_WORKER_TOKEN: ${BROWSER_WORKER_TOKEN:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:8000:8000"]
     volumes: [appdata:/data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
 
   worker:
+    <<: *hardening
     build: ./backend
     command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
     environment:
