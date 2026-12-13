@@ -1,7 +1,8 @@
 # Start Job Applier on this laptop: the app (Docker) and the browser helper, then open it.
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File scripts\start.ps1
 # Add -Build after you change the code (rebuilds the containers).
-param([switch]$Build)
+# -NoOpen skips opening the browser (used when it runs at Windows sign-in).
+param([switch]$Build, [switch]$NoOpen)
 
 # Docker writes progress and warnings to stderr; exit codes are checked instead.
 $ErrorActionPreference = "Continue"
@@ -51,4 +52,4 @@ if ($helperUp) {
 }
 
 Write-Host "Job Applier is running: http://localhost:8080"
-Start-Process "http://localhost:8080"
+if (-not $NoOpen) { Start-Process "http://localhost:8080" }
