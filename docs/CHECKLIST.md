@@ -225,4 +225,4 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - [x] `.env`: `ENVIRONMENT=production` (secure cookies, API docs off, unsafe settings refused), `FRONTEND_URL=http://localhost:8080`, CORS 8080 + 5173. Google callback unchanged (`localhost:8000`), so no Google Cloud change needed. Old `.env` copy kept in the session scratchpad
 - [x] All ports bound to 127.0.0.1; every container restarts with Docker Desktop
 - [x] `scripts/start.ps1` (Docker, app, browser helper in a minimized window, opens the app; `-Build` after code changes), `scripts/stop.ps1`, `scripts/backup.ps1` (pg_dump + stored files, newest 14 kept; first backup verified: 22 tables, resumes present). Restore steps in README. `backups/` git-ignored
-- [ ] **Your check**: log in at http://localhost:8080, and Settings → Connect Gmail once to confirm you land back on 8080
+- [x] **Your check** (2026-12-13): logged in at http://localhost:8080; Settings → Connect Gmail lands back on 8080
