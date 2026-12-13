@@ -58,6 +58,7 @@ Then open **http://localhost:8080** (use `localhost`, not `127.0.0.1`).
 | Back up | `powershell -ExecutionPolicy Bypass -File scripts\backup.ps1` |
 
 - The containers restart by themselves when Docker Desktop starts. The browser helper does not: `start.ps1` opens it in a minimized window.
+- Start at sign-in: Docker Desktop has "Start when you sign in" on, and a shortcut in the Windows Startup folder (`shell:startup` → `Job Applier.lnk`) runs `start.ps1 -NoOpen` (everything, without opening the browser). Delete the shortcut to stop this.
 - `.env` has `ENVIRONMENT=production`: secure cookies, no API docs, the app refuses to start with weak settings. Every port is bound to `127.0.0.1`, so nothing is reachable from your network.
 - The web container (nginx, port 8080) serves the built app and passes `/api` to the API. Port 8000 stays open on this laptop only because Google sends you back to `http://localhost:8000/api/v1/integrations/google/callback` after **Connect Gmail**.
 - Health: http://localhost:8080/api/v1/health
