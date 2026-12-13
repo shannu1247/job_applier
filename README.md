@@ -39,17 +39,45 @@ copy .env.example .env
 # 3. Frontend packages (once)
 cd frontend; npm install; cd ..
 
-# 4. Start Postgres, Redis, the API and the worker (migrations run automatically)
-docker compose up -d --build
+# 4. Start everything: database, Redis, API, worker, web page and browser helper
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1 -Build
 
 # 5. Create your login (asks for a password, min 10 characters)
 cd backend; ..\.venv\Scripts\python.exe -m app.cli create-user --email you@example.com; cd ..
-
-# 6. Start the UI  -> http://localhost:5173  (use localhost, not 127.0.0.1)
-cd frontend; npm run dev
 ```
 
-API docs: http://localhost:8000/docs · Health: http://localhost:8000/api/v1/health/ready
+Then open **http://localhost:8080** (use `localhost`, not `127.0.0.1`).
+
+## Daily use (runs on this laptop)
+
+| What | How |
+|---|---|
+| Start (and open the app) | `powershell -ExecutionPolicy Bypass -File scripts\start.ps1` |
+| Stop | `powershell -ExecutionPolicy Bypass -File scripts\stop.ps1` |
+| After changing the code | `scripts\start.ps1 -Build` |
+| Back up | `powershell -ExecutionPolicy Bypass -File scripts\backup.ps1` |
+
+- The containers restart by themselves when Docker Desktop starts. The browser helper does not: `start.ps1` opens it in a minimized window.
+- `.env` has `ENVIRONMENT=production`: secure cookies, no API docs, the app refuses to start with weak settings. Every port is bound to `127.0.0.1`, so nothing is reachable from your network.
+- The web container (nginx, port 8080) serves the built app and passes `/api` to the API. Port 8000 stays open on this laptop only because Google sends you back to `http://localhost:8000/api/v1/integrations/google/callback` after **Connect Gmail**.
+- Health: http://localhost:8080/api/v1/health
+
+**Developing** (hot reload): set `ENVIRONMENT=development` in `.env`, `docker compose up -d api`, then `cd frontend; npm run dev` -> http://localhost:5173 (API docs at http://localhost:8000/docs).
+
+### Backups
+
+`scripts\backup.ps1` writes `backups\job-applier-<date-time>\` with `db.dump` (the database) and `files.tar.gz` (resumes, screenshots, Excel), and keeps the newest 14. They hold your personal data, so keep them private. This folder is inside OneDrive, so OneDrive uploads it to your account too. `backups/` is git-ignored.
+
+Restore (replaces the current data):
+
+```powershell
+docker compose stop api worker web
+$b = "backups\job-applier-YYYY-MM-DD_HHMM"
+docker cp "$b\db.dump" "$(docker compose ps -q postgres):/tmp/db.dump"
+docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists /tmp/db.dump'
+docker run --rm -v job-applier_appdata:/data -v "${PWD}\${b}:/backup:ro" alpine sh -c "rm -rf /data/* && tar xzf /backup/files.tar.gz -C /data"
+docker compose up -d
+```
 
 ### Gmail (sending)
 

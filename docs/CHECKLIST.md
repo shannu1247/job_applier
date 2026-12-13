@@ -218,3 +218,10 @@ Rule: a phase is ticked only when its tests have actually run and passed.
 - [x] Full run 2026-12-13: backend 441 passed (+2 integration with Docker), browser helper 63 passed, frontend 80 passed, typecheck, production build, ruff (backend + helper)
 - Note: the original spec's "10 important test cases" (§13) are not in the repo; each rule in PLAN §9 has its own tests instead.
 - Known limit: the helper blocks private IPs written as numbers and localhost names, but a public hostname that resolves to a private address is not re-checked (low risk: only you can start runs).
+
+## Local production (2026-12-13, your choice: run on this laptop)
+- [x] `web` container: React app built and served by nginx (unprivileged, read-only) at http://localhost:8080; `/api` passed to the API, so cookies/CSRF are same-site. Security headers + CSP on pages (checked in a real browser: no CSP errors)
+- [x] `.env`: `ENVIRONMENT=production` (secure cookies, API docs off, unsafe settings refused), `FRONTEND_URL=http://localhost:8080`, CORS 8080 + 5173. Google callback unchanged (`localhost:8000`), so no Google Cloud change needed. Old `.env` copy kept in the session scratchpad
+- [x] All ports bound to 127.0.0.1; every container restarts with Docker Desktop
+- [x] `scripts/start.ps1` (Docker, app, browser helper in a minimized window, opens the app; `-Build` after code changes), `scripts/stop.ps1`, `scripts/backup.ps1` (pg_dump + stored files, newest 14 kept; first backup verified: 22 tables, resumes present). Restore steps in README. `backups/` git-ignored
+- [ ] **Your check**: log in at http://localhost:8080, and Settings → Connect Gmail once to confirm you land back on 8080

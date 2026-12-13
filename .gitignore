@@ -11,3 +11,4 @@ browser_profiles/
 .pytest_cache/
 .ruff_cache/
 dist/
+backups/

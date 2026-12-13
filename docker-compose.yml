@@ -4,7 +4,7 @@ name: job-applier
 x-backend-env: &backend-env
   ENVIRONMENT: ${ENVIRONMENT:-development}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
-  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
   DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
   REDIS_URL: redis://redis:6379/0
   STORAGE_DIR: /data/storage
@@ -60,7 +60,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8000/api/v1/integrations/google/callback}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
       # The browser helper runs on your computer (not in Docker) so its window is visible.
       BROWSER_WORKER_URL: ${BROWSER_WORKER_URL_DOCKER:-http://host.docker.internal:8765}
       BROWSER_WORKER_TOKEN: ${BROWSER_WORKER_TOKEN:-}
@@ -88,6 +88,21 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+
+  # The app in your browser: http://localhost:8080 (built React app + /api passed to the API).
+  web:
+    <<: *hardening
+    build: ./frontend
+    ports: ["127.0.0.1:8080:8080"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      api: { condition: service_healthy }
 
 volumes:
   pgdata:
